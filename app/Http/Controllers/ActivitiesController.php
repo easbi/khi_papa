@@ -754,9 +754,6 @@ class ActivitiesController extends Controller
             }
         }
 
-        // ============================================================
-        // Bagian di bawah ini TIDAK berubah dari kode asli Anda
-        // ============================================================
         if ($request->is_done == '1') {
             $tgl_selesai = date('Y-m-d');
         } else {
@@ -841,7 +838,7 @@ class ActivitiesController extends Controller
         }
 
         // ============================================================
-        // [GDRIVE] $data — tambah 3 field metadata Drive
+        // [GDRIVE] 
         // ============================================================
         if (Auth::user()->id == 2 || $request->jenis_kegiatan == 'TAMBAHAN') {
             $data = [

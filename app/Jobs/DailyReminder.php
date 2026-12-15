@@ -21,7 +21,7 @@ class DailyReminder implements ShouldBeUnique
 
     public function uniqueId(): string
     {
-        return $this->details['no_hp'];
+        return (string) ($this->details['no_hp'] ?? '');
     }
 
     public function handle(): void
@@ -36,15 +36,18 @@ class DailyReminder implements ShouldBeUnique
 
         $curl = curl_init();
         curl_setopt_array($curl, [
-            CURLOPT_URL => 'https://app.ruangwa.id/api/send_message',
+            CURLOPT_URL            => 'https://api.fonnte.com/send',
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 15,
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => http_build_query([
-                'token'   => $token,
-                'number'  => $noHp,
-                'message' => $message,
-            ]),
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => [
+                'target'      => (string) $noHp,
+                'message'     => (string) $message,
+                'countryCode' => '62',
+            ],
+            CURLOPT_HTTPHEADER     => [
+                'Authorization: ' . $token,
+            ],
         ]);
 
         $response = curl_exec($curl);
@@ -55,6 +58,14 @@ class DailyReminder implements ShouldBeUnique
             Log::error("❌ DailyReminder ERROR untuk {$noHp}: {$error}");
         } else {
             Log::info("✅ DailyReminder SELESAI untuk {$noHp} - Response: {$response}");
+
+            $decoded = is_string($response) ? json_decode($response, true) : null;
+            if (is_array($decoded) && (($decoded['status'] ?? false) === false)) {
+                Log::warning("⚠️ DailyReminder FONNTE STATUS FALSE untuk {$noHp}", [
+                    'reason'   => $decoded['reason'] ?? ($decoded['detail'] ?? 'Unknown reason'),
+                    'response' => $decoded,
+                ]);
+            }
         }
     }
 }

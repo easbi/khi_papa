@@ -29,7 +29,7 @@ class SendMonthlyNotiftoLeaderJob implements ShouldQueue
         $curl = curl_init();
 
         curl_setopt_array($curl, array(
-            CURLOPT_URL => 'https://app.ruangwa.id/api/send_message',
+            CURLOPT_URL => 'https://api.fonnte.com/send',
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
@@ -37,7 +37,14 @@ class SendMonthlyNotiftoLeaderJob implements ShouldQueue
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_POSTFIELDS => 'token=' . $token . '&number=' . $this->details['no_hp'] . '&message=' . urlencode($this->details['message']),
+            CURLOPT_POSTFIELDS => array(
+                'target' => (string) ($this->details['no_hp'] ?? ''),
+                'message' => (string) ($this->details['message'] ?? ''),
+                'countryCode' => '62',
+            ),
+            CURLOPT_HTTPHEADER => array(
+                'Authorization: ' . $token,
+            ),
         ));
 
         $response = curl_exec($curl);
@@ -46,6 +53,15 @@ class SendMonthlyNotiftoLeaderJob implements ShouldQueue
             Log::error('Monthly KHI report curl error: ' . curl_error($curl));
         } else {
             Log::info('Monthly KHI report sent: ' . $response);
+
+            $decoded = is_string($response) ? json_decode($response, true) : null;
+            if (is_array($decoded) && (($decoded['status'] ?? false) === false)) {
+                Log::warning('Fonnte API returned failed status on monthly KHI report', [
+                    'target' => $this->details['no_hp'] ?? null,
+                    'reason' => $decoded['reason'] ?? ($decoded['detail'] ?? 'Unknown reason'),
+                    'response' => $decoded,
+                ]);
+            }
         }
 
         curl_close($curl);
