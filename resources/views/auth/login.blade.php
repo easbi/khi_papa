@@ -5,7 +5,7 @@
         .khi-login__brand::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(180deg,rgba(0,0,0,.85),transparent 88%);pointer-events:none}
         .khi-login__brand>*{position:relative;z-index:1}
         .khi-login__office{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:700;letter-spacing:.02em}
-        .khi-login__mark{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,255,255,.35);border-radius:14px;background:rgba(255,255,255,.12);font-size:15px;font-weight:900;letter-spacing:.08em;backdrop-filter:blur(8px)}
+        .khi-login__mark{display:grid;place-items:center;width:58px;height:58px;padding:7px;box-sizing:border-box;border-radius:16px;background:#fff;box-shadow:0 12px 28px rgba(0,0,0,.18)}.khi-login__mark img{display:block;width:100%;height:100%;object-fit:contain}
         .khi-login__office small{display:block;margin-top:2px;color:rgba(255,255,255,.72);font-size:12px;font-weight:600}
         .khi-login__hero{max-width:620px;padding:56px 0 42px}
         .khi-login__eyebrow{display:inline-flex;align-items:center;gap:8px;margin-bottom:20px;padding:7px 12px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(255,255,255,.10);color:#ccfbf1;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
@@ -51,7 +51,7 @@
     <main class="khi-login">
         <section class="khi-login__brand" aria-label="Tentang KHI">
             <div class="khi-login__office">
-                <div class="khi-login__mark" aria-hidden="true">KHI</div>
+                <div class="khi-login__mark"><img src="{{ asset('favicon.ico') }}" alt="Logo aplikasi KHI"></div>
                 <div>
                     BPS Kota Padang Panjang
                     <small>Badan Pusat Statistik</small>
