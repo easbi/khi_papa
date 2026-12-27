@@ -40,6 +40,10 @@ class ApiTokenController extends Controller
             ApiAuthController::ABILITIES,
             $expiresAt
         );
+        if ($expiresAt) {
+            // Versi Sanctum lama bisa mengabaikan argumen expiry.
+            $token->accessToken->forceFill(['expires_at' => $expiresAt])->save();
+        }
 
         return redirect()
             ->route('api-tokens.index')

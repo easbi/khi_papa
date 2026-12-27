@@ -48,7 +48,12 @@ class AuthController extends Controller
             : null;
 
         try {
-            $token = $user->createToken($deviceName, self::ABILITIES, $expiresAt)->plainTextToken;
+            $newToken = $user->createToken($deviceName, self::ABILITIES, $expiresAt);
+            if ($expiresAt) {
+                // Versi Sanctum lama bisa mengabaikan argumen expiry.
+                $newToken->accessToken->forceFill(['expires_at' => $expiresAt])->save();
+            }
+            $token = $newToken->plainTextToken;
         } catch (\Exception $e) {
             Log::error('Token creation failed');
 
