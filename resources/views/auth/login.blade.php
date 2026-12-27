@@ -4,7 +4,7 @@
         .khi-login__brand{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(28px,5vw,64px);background:radial-gradient(circle at 88% 12%,rgba(45,212,191,.28),transparent 34%),radial-gradient(circle at 8% 92%,rgba(249,115,22,.24),transparent 36%),linear-gradient(145deg,#062b57 0%,#075985 52%,#0f766e 100%);color:#fff}
         .khi-login__brand::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(180deg,rgba(0,0,0,.85),transparent 88%);pointer-events:none}
         .khi-login__brand>*{position:relative;z-index:1}
-        .khi-login__office{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+        .khi-login__office{display:flex;flex-direction:column;align-items:flex-start;gap:18px}.khi-login__app{display:flex;align-items:center;gap:16px}
         .khi-login__mark{display:grid;place-items:center;width:58px;height:58px;padding:7px;box-sizing:border-box;border-radius:16px;background:#fff;box-shadow:0 12px 28px rgba(0,0,0,.18)}.khi-login__mark img{display:block;width:100%;height:100%;object-fit:contain}
         .khi-login__app-name{font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1}.khi-login__divider{width:1px;height:54px;background:rgba(255,255,255,.35)}.khi-login__bps{display:flex;align-items:center;gap:12px;padding:9px 16px 9px 12px;border-radius:16px;background:#fff;box-shadow:0 12px 28px rgba(0,0,0,.16)}.khi-login__bps img{display:block;width:64px;height:48px;object-fit:contain}.khi-login__bps-text{color:#111827;font-family:'Arial Narrow','Liberation Sans Narrow',Arial,sans-serif;font-weight:700;font-style:italic;font-size:21px;line-height:1.08;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap}
         .khi-login__hero{max-width:620px;padding:56px 0 42px}
@@ -51,12 +51,13 @@
     <main class="khi-login">
         <section class="khi-login__brand" aria-label="Tentang KHI">
             <div class="khi-login__office">
-                <div class="khi-login__mark"><img src="{{ asset('favicon.ico') }}" alt="Logo aplikasi KHI"></div>
-                <div class="khi-login__app-name">KHI</div>
-                <div class="khi-login__divider" aria-hidden="true"></div>
                 <div class="khi-login__bps">
                     <img src="{{ asset('template/images/avatars/bps.png') }}" alt="Logo BPS">
                     <div class="khi-login__bps-text">Badan Pusat Statistik<br>Kota Padang Panjang</div>
+                </div>
+                <div class="khi-login__app">
+                    <div class="khi-login__mark"><img src="{{ asset('favicon.ico') }}" alt="Logo aplikasi KHI"></div>
+                    <div class="khi-login__app-name">KHI</div>
                 </div>
             </div>
 
