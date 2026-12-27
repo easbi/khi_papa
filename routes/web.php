@@ -73,6 +73,8 @@ Route::get('generateDocx', [ActivitiesController::class, 'generateDocx'])->name(
 
 Route::get('act/export-quarter/{year}/{quarter}', [ActivitiesController::class, 'exportQuarter'])->name('act.exportQuarter');
 
+Route::get('act/export-year/{year}', [ActivitiesController::class, 'exportYear'])->name('act.exportYear');
+
 Route::get('export-to-excel/{tahun}/{bulan}', [Exports_CKP::class, 'exportToExcel'])->name('export.activities');
 
 // Route::get('test', [test::class,'index']);

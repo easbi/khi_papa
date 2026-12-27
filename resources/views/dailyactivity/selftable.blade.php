@@ -63,12 +63,12 @@
 </div>
 <!-- End Default Pencarian -->
 
-<!-- Triwulan Download Card -->
+<!-- Triwulan & Tahunan Download Card -->
 <div class="row">
     <div class="col">
         <div class="card card-small mb-4">
             <div class="card-header border-bottom">
-                <h6 class="m-0">Unduh Lembar Triwulan</h6>
+                <h6 class="m-0">Unduh Lembar Triwulan &amp; Tahunan</h6>
             </div>
             <div class="card-body">
                 <form id="quarterForm" class="form-inline" onsubmit="return false;">
@@ -87,15 +87,18 @@
                             <option value="" selected disabled>Select</option>
                         </select>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group mr-3">
                         <button id="downloadQuarter" class="btn btn-primary">Unduh Aktivitas Gabungan Triwulan</button>
+                    </div>
+                    <div class="form-group">
+                        <button type="button" id="downloadYear" class="btn btn-success">Unduh Aktivitas Gabungan Tahunan</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
-<!-- End Triwulan Download Card -->
+<!-- End Triwulan & Tahunan Download Card -->
 
 <!-- Default Light Table -->
 <div class="row">
@@ -245,9 +248,10 @@
         }
     });
 
-    // Triwulan download logic
+    // Triwulan & tahunan download logic
     var quartersByYear = {!! json_encode($quartersByYear ?? []) !!};
     var baseExportQuarter = "{{ url('act/export-quarter') }}";
+    var baseExportYear = "{{ url('act/export-year') }}";
 
     $('#q_year').on('change', function() {
         var y = $(this).val();
@@ -273,6 +277,17 @@
             return;
         }
         var href = baseExportQuarter + '/' + y + '/' + q;
+        window.location.href = href;
+    });
+
+    $('#downloadYear').on('click', function(e) {
+        e.preventDefault();
+        var y = $('#q_year').val();
+        if (!y) {
+            alert('Pilih tahun yang tersedia');
+            return;
+        }
+        var href = baseExportYear + '/' + y;
         window.location.href = href;
     });
   });

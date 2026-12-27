@@ -400,14 +400,40 @@ class ActivitiesController extends Controller
 
     public function exportQuarter($year, $quarter)
     {
-        $nip = Auth::user()->nip;
-
         // map quarter to start and end month
         $map = [1 => [1, 3], 2 => [4, 6], 3 => [7, 9], 4 => [10, 12]];
         if (!isset($map[$quarter])) {
             return redirect()->back()->with('error', 'Triwulan tidak valid');
         }
         [$startMonth, $endMonth] = $map[$quarter];
+
+        return $this->exportCombinedActivities(
+            $year,
+            $startMonth,
+            $endMonth,
+            "triwulan_{$quarter}_{$year}.xlsx",
+            'Data triwulan tersebut kosong'
+        );
+    }
+
+    public function exportYear($year)
+    {
+        if (!preg_match('/^\d{4}$/', (string) $year)) {
+            return redirect()->back()->with('error', 'Tahun tidak valid');
+        }
+
+        return $this->exportCombinedActivities(
+            $year,
+            1,
+            12,
+            "tahunan_{$year}.xlsx",
+            'Data tahun tersebut kosong'
+        );
+    }
+
+    private function exportCombinedActivities($year, $startMonth, $endMonth, $fileName, $emptyMessage)
+    {
+        $nip = Auth::user()->nip;
 
         $rows = DB::table('daily_activity')
             ->leftJoin('master_project', 'daily_activity.project_id', '=', 'master_project.id')
@@ -418,7 +444,7 @@ class ActivitiesController extends Controller
             ->get();
 
         if ($rows->isEmpty()) {
-            return redirect()->back()->with('error', 'Data triwulan tersebut kosong');
+            return redirect()->back()->with('error', $emptyMessage);
         }
 
         // First, collect activities per project (projectText) so we can create one public link per project
@@ -493,7 +519,7 @@ class ActivitiesController extends Controller
         // Create public links per project, then write rows sorted by project name
         $projectTokens = [];
         foreach ($projectActivities as $projName => $actIds) {
-            // create or reuse token for this project+year+quarter+user
+            // create or reuse token for this project+period+user
             $token = Str::random(12);
             $pl = PublicLink::create([
                 'token' => $token,
@@ -532,7 +558,6 @@ class ActivitiesController extends Controller
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
-        $fileName = "triwulan_{$quarter}_{$year}.xlsx";
         $writer = new Xlsx($spreadsheet);
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
