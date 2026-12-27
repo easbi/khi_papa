@@ -1,0 +1,120 @@
+@extends('layouts.template')
+
+@section('content')
+<div class="page-header row no-gutters py-4">
+    <div class="col-12 col-sm-6 text-center text-sm-left mb-0">
+        <span class="text-uppercase page-subtitle">API General KHI</span>
+        <h3 class="page-title">Token API</h3>
+    </div>
+</div>
+
+@if (session('status'))
+    <div class="alert alert-success" role="alert">{{ session('status') }}</div>
+@endif
+
+@if (session('plain_text_token'))
+    <div class="card card-small mb-4 border-success">
+        <div class="card-header border-bottom">
+            <h6 class="m-0">Token baru Anda</h6>
+        </div>
+        <div class="card-body">
+            <p>Salin token ini sekarang dan simpan di tempat aman. Demi keamanan, token tidak akan ditampilkan lagi.</p>
+            <div class="input-group">
+                <input id="plain-text-token" class="form-control" type="text" readonly value="{{ session('plain_text_token') }}">
+                <div class="input-group-append">
+                    <button class="btn btn-success" type="button" onclick="salinToken()">Salin Token</button>
+                </div>
+            </div>
+            <small id="salin-status" class="form-text text-success"></small>
+        </div>
+    </div>
+@endif
+
+<div class="row">
+    <div class="col-lg-5 col-md-12">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Buat Token Baru</h6>
+            </div>
+            <div class="card-body">
+                <p>Token dipakai aplikasi lain untuk membaca master, membaca kegiatan Anda, dan menambahkan kegiatan atas nama Anda. Token berlaku 90 hari.</p>
+                <form method="POST" action="{{ route('api-tokens.store') }}">
+                    @csrf
+                    <div class="form-group">
+                        <label for="name">Nama aplikasi</label>
+                        <input id="name" class="form-control @error('name') is-invalid @enderror" type="text" name="name" value="{{ old('name', 'Muse') }}" maxlength="100" required>
+                        @error('name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <button class="btn btn-primary" type="submit">Buat Token</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7 col-md-12">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Token Saya</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Dibuat</th>
+                                <th>Terakhir Dipakai</th>
+                                <th>Kedaluwarsa</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($tokens as $token)
+                                <tr>
+                                    <td>{{ $token->name }}</td>
+                                    <td>{{ optional($token->created_at)->format('d-m-Y H:i') }}</td>
+                                    <td>{{ $token->last_used_at ? $token->last_used_at->format('d-m-Y H:i') : 'Belum pernah' }}</td>
+                                    <td>{{ isset($token->expires_at) && $token->expires_at ? $token->expires_at->format('d-m-Y') : '-' }}</td>
+                                    <td class="text-right">
+                                        <form method="POST" action="{{ route('api-tokens.destroy', $token->id) }}" onsubmit="return confirm('Cabut token ini? Aplikasi yang memakainya tidak bisa mengakses API lagi.')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Cabut</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">Belum ada token API.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function salinToken() {
+        var input = document.getElementById('plain-text-token');
+        var status = document.getElementById('salin-status');
+        input.select();
+        input.setSelectionRange(0, input.value.length);
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(input.value).then(function () {
+                status.textContent = 'Token sudah disalin.';
+            }, function () {
+                document.execCommand('copy');
+                status.textContent = 'Token sudah disalin.';
+            });
+        } else {
+            document.execCommand('copy');
+            status.textContent = 'Token sudah disalin.';
+        }
+    }
+</script>
+@endsection

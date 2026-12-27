@@ -14,6 +14,7 @@ use App\Http\Controllers\KegiatanutamaController;
 use App\Http\Controllers\AssigntimController;
 use App\Http\Controllers\TimkerjaController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ApiTokenController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -93,3 +94,10 @@ Route::post('/user/notification', [App\Http\Controllers\AuthController::class, '
     ->name('user.notification.update');
 
 
+
+
+Route::middleware('auth')->group(function () {
+    Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
+    Route::post('api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
+    Route::delete('api-tokens/{id}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
+});

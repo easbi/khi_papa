@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Api\V1\AuthController as ApiAuthController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+
+class ApiTokenController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware('auth');
+    }
+
+    public function index(Request $request)
+    {
+        return view('api-tokens.index', [
+            'tokens' => $request->user()->tokens()->latest()->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+        ]);
+
+        $expiresAt = Schema::hasColumn('personal_access_tokens', 'expires_at')
+            ? now()->addDays(ApiAuthController::TOKEN_TTL_DAYS)
+            : null;
+
+        $token = $request->user()->createToken(
+            trim($validated['name']),
+            ApiAuthController::ABILITIES,
+            $expiresAt
+        );
+
+        return redirect()
+            ->route('api-tokens.index')
+            ->with('plain_text_token', $token->plainTextToken)
+            ->with('status', 'Token API berhasil dibuat. Salin sekarang, token hanya ditampilkan sekali.');
+    }
+
+    public function destroy(Request $request, $id)
+    {
+        $request->user()->tokens()->where('id', $id)->delete();
+
+        return redirect()
+            ->route('api-tokens.index')
+            ->with('status', 'Token API sudah dicabut.');
+    }
+}
