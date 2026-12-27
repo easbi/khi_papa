@@ -18,13 +18,6 @@ use App\Http\Controllers\AuthController;
 */
 
 Route::post('/login', function (Request $request) {
-    \Log::info('Login API Hit', [
-        'raw_username' => $request->username,
-        'raw_password' => $request->password,
-        'trimmed_username' => trim($request->username),
-        'trimmed_password' => trim($request->password),
-    ]);
-    
     $request->validate([
         'username' => 'required|string',
         'password' => 'required|string',
@@ -42,19 +35,11 @@ Route::post('/login', function (Request $request) {
     try {
         $token = $user->createToken('auth_token')->plainTextToken;
     } catch (\Exception $e) {
-        \Log::error('Token creation failed: ' . $e->getMessage());
+        \Log::error('Token creation failed');
         return response()->json([
             'error' => 'Failed to generate token',
-            'message' => $e->getMessage()
         ], 500);
     }
-
-    \Log::info('Login attempt from App2', [
-        'input_username' => $request->username,
-        'user_found' => $user ? $user->username : null,
-        'password_check' => $user ? Hash::check($request->password, $user->password) : null,
-    ]);
-
 
     return response()->json([
         'token' => $token,
