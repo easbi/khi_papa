@@ -64,7 +64,8 @@
 										</div>
 										<div class="form-group" id="tim_kerja_field">
 											<label for="">Tim Kerja</label>                                    
-											<select class="form-control" id="tim_kerja_id" name="tim_kerja_id" disabled>
+											<input type="hidden" name="tim_kerja_id" value="{{ $activity->tim_kerja_id }}">
+										<select class="form-control" id="tim_kerja_id" disabled>
 										        <option value="{{ $activity->tim_kerja_id }}" selected>
 										            {{ $activity->nama_tim_kerja }}
 										        </option>
@@ -72,13 +73,15 @@
 										</div>                                
 										<div class="form-group" id="project_field">
 											<label for="">Project</label>                                    
-											<select class="form-control" id="project" name="project_id" disabled>
+											<input type="hidden" name="project_id" value="{{ $activity->project_id }}">
+											<select class="form-control" id="project" disabled>
 												<option value="{{$activity->project_id}}">{{$activity->nama_project}}</option>
 											</select>                                        
 										</div>
 										<div class="form-group" id="kegiatan_utama_field">
 											<label for="">Kegiatan Utama</label>                                    
-											<select class="form-control" id="kegiatan_utama" name="kegiatan_utama_id" disabled>
+											<input type="hidden" name="kegiatan_utama_id" value="{{ $activity->kegiatan_utama_id }}">
+											<select class="form-control" id="kegiatan_utama" disabled>
 												<option value="{{$activity->kegiatan_utama_id}}">{{$activity->nama_kegiatan_utama}}</option>
 											</select>                                        
 										</div>
@@ -88,7 +91,8 @@
 										</div>
 										<div class="form-group">
 											<label for="keterangan_kegiatan"><b>Keterangan Kegiatan:</b></label>
-											<div id="editor-container"></div>
+											<div id="editor-container" contenteditable="true" style="min-height:160px;border:1px solid #ced4da;border-radius:.25rem;padding:.75rem;background:#fff;">{!! $activity->keterangan !!}</div>
+										<input type="hidden" name="keterangan_kegiatan" id="keterangan_kegiatan" value="{{ $activity->keterangan }}">
 										</div>
 										<div class="form-group">
 											<label for="kuantitas"><b>Jumlah:</b></label>
@@ -168,24 +172,18 @@
 			</div>
 			<!-- End of Content -->
 
-			<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
-			<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" />
-
 			<script>
-				// Inisialisasi Quill
-				var quill = new Quill('#editor-container', {
-					theme: 'snow',
-					placeholder: 'Masukkan keterangan kegiatan...',
-				});
-				quill.root.innerHTML = {!! json_encode($activity->keterangan) !!};
-				$('form').on('submit', function () {
-					var content = quill.root.innerHTML;
-					$('<input>').attr({
-						type: 'hidden',
-						name: 'keterangan_kegiatan',
-						value: content
-					}).appendTo(this);
-				});
+				// Editor keterangan bawaan browser, tanpa CDN supaya selalu tampil.
+				(function () {
+					var editor = document.getElementById('editor-container');
+					var hidden = document.getElementById('keterangan_kegiatan');
+					function syncKeterangan() {
+						hidden.value = editor.innerHTML.trim() === '<br>' ? '' : editor.innerHTML;
+					}
+					editor.addEventListener('input', syncKeterangan);
+					editor.closest('form').addEventListener('submit', syncKeterangan);
+					syncKeterangan();
+				})();
 			</script>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
