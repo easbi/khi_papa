@@ -31,6 +31,12 @@ class Activity extends Model
         'berkas',
         'tgl',
         'tgl_selesai',
-        'created_by'
+        'created_by',
+        'is_reminded',
+        'reminder_at',
+        'fungsional',
+        // API general v1: penanda sumber + anti-dobel.
+        'source',
+        'external_id'
     ];
 }
