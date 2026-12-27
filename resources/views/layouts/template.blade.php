@@ -342,13 +342,15 @@
                             }
                         </style>
 
-                        <li class="nav-item">
-                            <a class="nav-link {{ Request::is('api-tokens') ? 'active' : '' }}"
-                                href="{{ url('/api-tokens') }}">
-                                <i class="material-icons">vpn_key</i>
-                                <span>Token API</span>
-                            </a>
-                        </li>
+                        @if (Auth::user()->id == 1)
+                            <li class="nav-item">
+                                <a class="nav-link {{ Request::is('api-tokens') ? 'active' : '' }}"
+                                    href="{{ url('/api-tokens') }}">
+                                    <i class="material-icons">vpn_key</i>
+                                    <span>Token API</span>
+                                </a>
+                            </li>
+                        @endif
 
                         <li class="nav-item">
                             <a class="nav-link {{ Request::is('//user/profile') ? 'active' : '' }}"

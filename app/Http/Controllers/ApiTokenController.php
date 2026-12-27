@@ -11,6 +11,11 @@ class ApiTokenController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
+        // Sementara fitur Token API hanya untuk admin (user id 1).
+        $this->middleware(function ($request, $next) {
+            abort_unless($request->user() && $request->user()->id == 1, 403);
+            return $next($request);
+        });
     }
 
     public function index(Request $request)
