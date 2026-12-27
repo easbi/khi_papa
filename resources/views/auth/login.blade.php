@@ -62,7 +62,7 @@
             </div>
 
             <div class="khi-login__hero">
-                <div class="khi-login__eyebrow">Kerjaan Harian Ku</div>
+                <div class="khi-login__eyebrow">Kegiatan Hari Ini</div>
                 <h1>Kegiatan tercatat,<br><span>laporan akurat.</span></h1>
                 <p>Catat kegiatan harian, pantau capaian tim, dan siapkan bahan laporan tanpa mengulang pekerjaan yang sama.</p>
             </div>
