@@ -37,13 +37,26 @@
                 <h6 class="m-0">Buat Token Baru</h6>
             </div>
             <div class="card-body">
-                <p>Token dipakai aplikasi lain untuk membaca master, membaca kegiatan Anda, dan menambahkan kegiatan atas nama Anda. Token berlaku 90 hari.</p>
+                <p>Token dipakai aplikasi lain untuk membaca master, membaca kegiatan Anda, dan menambahkan kegiatan atas nama Anda. Pilih masa berlakunya, paling singkat 90 hari.</p>
                 <form method="POST" action="{{ route('api-tokens.store') }}">
                     @csrf
                     <div class="form-group">
                         <label for="name">Nama aplikasi</label>
                         <input id="name" class="form-control @error('name') is-invalid @enderror" type="text" name="name" value="{{ old('name') }}" placeholder="misal: Gemini" maxlength="100" required>
                         @error('name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="form-group">
+                        <label for="expires_days">Masa berlaku</label>
+                        <select id="expires_days" class="form-control @error('expires_days') is-invalid @enderror" name="expires_days" required>
+                            <option value="90" @if(old('expires_days', 90) == 90) selected @endif>90 hari</option>
+                            <option value="180" @if(old('expires_days') == 180) selected @endif>6 bulan</option>
+                            <option value="365" @if(old('expires_days') == 365) selected @endif>1 tahun</option>
+                            <option value="730" @if(old('expires_days') == 730) selected @endif>2 tahun</option>
+                            <option value="1825" @if(old('expires_days') == 1825) selected @endif>5 tahun</option>
+                        </select>
+                        @error('expires_days')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>

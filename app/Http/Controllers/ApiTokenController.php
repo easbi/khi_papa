@@ -29,10 +29,13 @@ class ApiTokenController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:100',
+            // Masa berlaku dinamis, paling singkat 90 hari, paling lama 5 tahun.
+            'expires_days' => 'nullable|integer|min:90|max:1825',
         ]);
 
+        $expiresDays = (int) ($validated['expires_days'] ?? ApiAuthController::TOKEN_TTL_DAYS);
         $expiresAt = Schema::hasColumn('personal_access_tokens', 'expires_at')
-            ? now()->addDays(ApiAuthController::TOKEN_TTL_DAYS)
+            ? now()->addDays($expiresDays)
             : null;
 
         $token = $request->user()->createToken(
