@@ -29,8 +29,8 @@ class ApiTokenController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:100',
-            // Masa berlaku dinamis, paling singkat 90 hari, paling lama 5 tahun.
-            'expires_days' => 'nullable|integer|min:90|max:1825',
+            // Masa berlaku dinamis, paling singkat 90 hari, paling lama 1 tahun.
+            'expires_days' => 'nullable|integer|min:90|max:365',
         ]);
 
         $expiresDays = (int) ($validated['expires_days'] ?? ApiAuthController::TOKEN_TTL_DAYS);
