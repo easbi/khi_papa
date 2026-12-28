@@ -42,7 +42,7 @@
                     @csrf
                     <div class="form-group">
                         <label for="name">Nama aplikasi</label>
-                        <input id="name" class="form-control @error('name') is-invalid @enderror" type="text" name="name" value="{{ old('name', 'Muse') }}" maxlength="100" required>
+                        <input id="name" class="form-control @error('name') is-invalid @enderror" type="text" name="name" value="{{ old('name') }}" placeholder="misal: Gemini" maxlength="100" required>
                         @error('name')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
