@@ -446,30 +446,78 @@
                                         <span class="badge badge-pill badge-danger">3</span>
                                     </div>
                                 </a>
-                                <div class="dropdown-menu dropdown-menu-small" aria-labelledby="dropdownMenuLink">
+                                <div class="dropdown-menu dropdown-menu-small khi-notif-menu"
+                                    aria-labelledby="dropdownMenuLink">
+                                    <style>
+                                        .khi-notif-menu {
+                                            width: min(340px, 92vw);
+                                            padding: 0;
+                                            overflow: hidden;
+                                        }
+
+                                        .khi-notif-list {
+                                            max-height: 320px;
+                                            overflow-y: auto;
+                                        }
+
+                                        .khi-notif-item {
+                                            display: flex;
+                                            white-space: normal;
+                                            padding: .65rem .85rem;
+                                        }
+
+                                        .khi-notif-desc {
+                                            display: -webkit-box;
+                                            -webkit-line-clamp: 2;
+                                            -webkit-box-orient: vertical;
+                                            overflow: hidden;
+                                            margin: 0;
+                                            font-size: 13px;
+                                            line-height: 1.35;
+                                        }
+
+                                        .khi-notif-more {
+                                            display: block;
+                                            padding: .7rem;
+                                            text-align: center;
+                                            font-weight: 600;
+                                            color: #007bff;
+                                            background: #f8f9fa;
+                                            border-top: 1px solid #e9ecef;
+                                        }
+
+                                        .khi-notif-more:hover {
+                                            background: #eef4fb;
+                                            text-decoration: none;
+                                        }
+                                    </style>
                                     @php
                                         $notifications = DB::table('notifications')
                                             ->orderBy('created_at', 'desc')
                                             ->limit(3)
                                             ->get();
                                     @endphp
-                                    @foreach ($notifications as $notification)
-                                        <a class="dropdown-item" href="#">
-                                            <div class="notification__icon-wrapper">
-                                                <div class="notification__icon">
-                                                    <i class="material-icons">&#xE6E1;</i>
+                                    <div class="khi-notif-list">
+                                        @forelse ($notifications as $notification)
+                                            <a class="dropdown-item khi-notif-item" href="{{ url('/notif') }}">
+                                                <div class="notification__icon-wrapper">
+                                                    <div class="notification__icon">
+                                                        <i class="material-icons">&#xE6E1;</i>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            <div class="notification__content">
-                                                <span class="notification__category">{{ $notification->type }}</span>
-                                                <p>{{ $notification->description }}</p>
-                                                <small
-                                                    class="text-muted">{{ \Carbon\Carbon::parse($notification->created_at)->translatedFormat('d F Y H:i') }}</small>
-                                            </div>
-                                        </a>
-                                    @endforeach
-                                    <a class="dropdown-item notification__all text-center"
-                                        href="{{ url('/notif') }}"> View all Notifications </a>
+                                                <div class="notification__content">
+                                                    <span
+                                                        class="notification__category">{{ $notification->type }}</span>
+                                                    <p class="khi-notif-desc">{{ $notification->description }}</p>
+                                                    <small
+                                                        class="text-muted">{{ \Carbon\Carbon::parse($notification->created_at)->translatedFormat('d F Y H:i') }}</small>
+                                                </div>
+                                            </a>
+                                        @empty
+                                            <div class="text-center text-muted py-3">Belum ada notifikasi</div>
+                                        @endforelse
+                                    </div>
+                                    <a class="khi-notif-more" href="{{ url('/notif') }}">Lihat semua notifikasi</a>
                                 </div>
                             </li>
 
