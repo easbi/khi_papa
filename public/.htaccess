@@ -5,6 +5,14 @@
 
     RewriteEngine On
 
+    # Alamat lama /khi/public/... dialihkan permanen ke /khi/...
+    # Aturan ditaruh di sini karena folder ini yang menangani alamat lama.
+    # 308 menjaga method dan body, jadi klien API lama tidak putus.
+    RewriteCond %{REQUEST_URI} ^/khi/public/(.*)$
+    RewriteRule ^ /khi/%1 [R=308,L]
+    RewriteCond %{REQUEST_URI} ^/khi/public$
+    RewriteRule ^ /khi/ [R=308,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
