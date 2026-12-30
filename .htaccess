@@ -1,3 +1,8 @@
+# Alamat akar dibuka tanpa garis miring akhir: sipalink.id/khi
+<IfModule mod_dir.c>
+    DirectorySlash Off
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
