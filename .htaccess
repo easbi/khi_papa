@@ -1,0 +1,20 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Alamat lama /khi/public/... dialihkan permanen ke /khi/...
+    # 308 menjaga method dan body, jadi klien API lama tidak putus.
+    RewriteRule ^public/(.*)$ /khi/$1 [R=308,L]
+    RewriteRule ^public$ /khi/ [R=308,L]
+
+    # Berkas dan folder sensitif tidak boleh diakses dari web.
+    RewriteRule ^(\.env.*|\.git.*|composer\.(json|lock)|artisan|phpunit\.xml)$ - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)(/.*)?$ - [F,L]
+
+    # Permintaan diteruskan diam-diam ke folder public.
+    RewriteCond %{REQUEST_URI} !^/khi/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "(^\.env|^\.git|composer\.(json|lock)$)">
+    Require all denied
+</FilesMatch>
