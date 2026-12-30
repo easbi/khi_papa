@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApiService;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -78,11 +80,96 @@ class AuthController extends Controller
     }
 
     /**
+     * Verifikasi login pegawai untuk aplikasi lain (token layanan).
+     *
+     * Hanya token layanan ber-ability auth:verify. Menerima username
+     * atau email + password pegawai, menjawab profil bila benar.
+     * Jawaban salah selalu sama persis, tidak membocorkan mana yang
+     * salah. Tidak menerbitkan token sesi pegawai dan password tidak
+     * pernah dicatat ke log.
+     */
+    public function verify(Request $request)
+    {
+        $service = $request->user();
+
+        if (! $service instanceof ApiService || ! $service->tokenCan('auth:verify')) {
+            return response()->json([
+                'error' => 'Endpoint ini hanya untuk token layanan ber-izin auth:verify',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'username' => 'nullable|string|max:255',
+            'email' => 'nullable|string|max:255',
+            'password' => 'required|string',
+        ]);
+
+        $identity = trim((string) ($validated['username'] ?? $validated['email'] ?? ''));
+        if ($identity === '') {
+            return response()->json([
+                'error' => 'Username/email atau password salah',
+            ], 401);
+        }
+
+        // Batas tambahan per aplikasi + identitas, di atas throttle route,
+        // supaya satu akun tidak bisa ditebak password-nya berkali-kali.
+        $key = 'auth-verify:' . $service->id . ':' . mb_strtolower($identity);
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            return response()->json([
+                'error' => 'Terlalu banyak percobaan, coba lagi nanti',
+            ], 429);
+        }
+
+        $user = User::where('username', $identity)
+            ->orWhere('email', $identity)
+            ->first();
+
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            RateLimiter::hit($key, 300);
+
+            return response()->json([
+                'error' => 'Username/email atau password salah',
+            ], 401);
+        }
+
+        RateLimiter::clear($key);
+
+        return response()->json([
+            'data' => [
+                'id' => $user->id,
+                'fullname' => $user->fullname,
+                'username' => $user->username,
+                'email' => $user->email,
+                'nip' => $user->nip,
+                'organisasi' => $user->organisasi,
+                'unit_kerja' => $user->unit_kerja,
+                'no_hp' => Schema::hasColumn('users', 'no_hp') ? $user->no_hp : null,
+            ],
+        ]);
+    }
+
+    /**
      * Profil pemilik token.
      */
     public function me(Request $request)
     {
         $user = $request->user();
+
+        if ($user instanceof ApiService) {
+            $token = $user->currentAccessToken();
+
+            return response()->json([
+                'data' => [
+                    'type' => 'service',
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'abilities' => $token instanceof PersonalAccessToken ? $token->abilities : [],
+                    'token_expires_at' => $token instanceof PersonalAccessToken && $token->expires_at
+                        ? $token->expires_at->toIso8601String()
+                        : null,
+                ],
+            ]);
+        }
         $token = $user->currentAccessToken();
 
         return response()->json([

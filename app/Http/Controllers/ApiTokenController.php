@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Api\V1\AuthController as ApiAuthController;
+use App\Models\ApiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class ApiTokenController extends Controller
 {
@@ -20,8 +22,17 @@ class ApiTokenController extends Controller
 
     public function index(Request $request)
     {
+        $serviceTokens = Schema::hasTable('api_services')
+            ? PersonalAccessToken::where('tokenable_type', ApiService::class)
+                ->with('tokenable')
+                ->latest()
+                ->get()
+            : collect();
+
         return view('api-tokens.index', [
             'tokens' => $request->user()->tokens()->latest()->get(),
+            'serviceTokens' => $serviceTokens,
+            'serviceReady' => Schema::hasTable('api_services'),
         ]);
     }
 
@@ -61,5 +72,48 @@ class ApiTokenController extends Controller
         return redirect()
             ->route('api-tokens.index')
             ->with('status', 'Token API sudah dicabut.');
+    }
+
+    /**
+     * Buat token untuk aplikasi/layanan lain (mis. Sepakat).
+     * Token terikat ke ApiService, bukan ke user admin, dengan abilities
+     * terbatas: verifikasi login pegawai + membaca master pegawai.
+     */
+    public function storeService(Request $request)
+    {
+        abort_unless(Schema::hasTable('api_services'), 503, 'Jalankan migrasi dulu.');
+
+        $validated = $request->validate([
+            'service_name' => 'required|string|max:100',
+            'service_expires_days' => 'nullable|integer|min:90|max:365',
+        ]);
+
+        $expiresDays = (int) ($validated['service_expires_days'] ?? ApiAuthController::TOKEN_TTL_DAYS);
+        $expiresAt = Schema::hasColumn('personal_access_tokens', 'expires_at')
+            ? now()->addDays($expiresDays)
+            : null;
+
+        $service = ApiService::firstOrCreate(['name' => trim($validated['service_name'])]);
+
+        $token = $service->createToken($service->name, ApiService::ABILITIES, $expiresAt);
+        if ($expiresAt) {
+            $token->accessToken->forceFill(['expires_at' => $expiresAt])->save();
+        }
+
+        return redirect()
+            ->route('api-tokens.index')
+            ->with('plain_text_token', $token->plainTextToken)
+            ->with('status', 'Token layanan ' . $service->name . ' berhasil dibuat. Salin sekarang, token hanya ditampilkan sekali.');
+    }
+
+    public function destroyService(Request $request, $id)
+    {
+        PersonalAccessToken::where('tokenable_type', ApiService::class)
+            ->where('id', $id)
+            ->delete();
+
+        return redirect()
+            ->route('api-tokens.index')
+            ->with('status', 'Token layanan sudah dicabut.');
     }
 }

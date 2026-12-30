@@ -100,4 +100,6 @@ Route::middleware('auth')->group(function () {
     Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
     Route::post('api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
     Route::delete('api-tokens/{id}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
+    Route::post('api-tokens/service', [ApiTokenController::class, 'storeService'])->name('api-tokens.service.store');
+    Route::delete('api-tokens/service/{id}', [ApiTokenController::class, 'destroyService'])->name('api-tokens.service.destroy');
 });

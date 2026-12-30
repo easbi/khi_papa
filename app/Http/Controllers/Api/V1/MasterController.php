@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class MasterController extends Controller
 {
@@ -126,6 +128,41 @@ class MasterController extends Controller
         }
 
         return response()->json(['data' => $query->get()]);
+    }
+
+    /**
+     * Master pegawai untuk token layanan (sinkronisasi dropdown aplikasi
+     * lain). Hanya token layanan ber-ability employees:read; token
+     * pribadi tidak diberi daftar pegawai.
+     */
+    public function employees(Request $request)
+    {
+        $service = $request->user();
+
+        if (! $service instanceof ApiService || ! $service->tokenCan('employees:read')) {
+            return response()->json([
+                'error' => 'Endpoint ini hanya untuk token layanan ber-izin employees:read',
+            ], 403);
+        }
+
+        $columns = ['id', 'fullname', 'username', 'email', 'nip', 'organisasi', 'unit_kerja'];
+        if (Schema::hasColumn('users', 'no_hp')) {
+            $columns[] = 'no_hp';
+        }
+
+        $employees = DB::table('users')
+            ->select($columns)
+            ->orderBy('fullname')
+            ->get()
+            ->map(function ($employee) {
+                if (! isset($employee->no_hp)) {
+                    $employee->no_hp = null;
+                }
+
+                return $employee;
+            });
+
+        return response()->json(['data' => $employees]);
     }
 
     protected function requireAbility(Request $request, string $ability)

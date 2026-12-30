@@ -57,6 +57,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:60,1'])->group(functi
     Route::get('/me', [ApiAuthController::class, 'me']);
     Route::post('/logout', [ApiAuthController::class, 'logout']);
 
+    // Token layanan (aplikasi lain): verifikasi login pegawai dengan
+    // batas ketat, dan master pegawai untuk sinkronisasi.
+    Route::middleware('throttle:10,1')->post('/auth/verify', [ApiAuthController::class, 'verify']);
+    Route::get('/master/employees', [ApiMasterController::class, 'employees']);
+
     Route::get('/master/tim-kerja', [ApiMasterController::class, 'timKerja']);
     Route::get('/master/projects', [ApiMasterController::class, 'projects']);
     Route::get('/master/kegiatan-utama', [ApiMasterController::class, 'kegiatanUtama']);

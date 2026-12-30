@@ -109,6 +109,79 @@ diterima sebagai pengganti `external_id`. Pengiriman ulang dengan
 kegiatan yang sudah ada dengan status `200` dan `duplicate: true`,
 tanpa membuat baris baru. Tanpa `external_id` tidak ada anti-dobel.
 
+## Token aplikasi/layanan
+
+Untuk aplikasi lain (mis. Sepakat) yang perlu memakai identitas pegawai
+KHI. Admin membuat tokennya di halaman web **Token API** bagian
+"Buat Token Aplikasi/Layanan": isi nama aplikasi dan masa berlaku
+(90 hari / 6 bulan / 1 tahun), token ditampilkan sekali, tersimpan
+ter-hash, bisa dicabut dari halaman yang sama. Token layanan terikat ke
+aplikasinya, bukan ke akun pribadi, dengan abilities hanya
+`auth:verify` dan `employees:read`. Token layanan tidak bisa membaca
+atau menulis kegiatan siapa pun, dan token pribadi tidak bisa memakai
+dua endpoint di bawah. Simpan token di `.env` aplikasi pemakai, jangan
+di repo/chat.
+
+### POST /auth/verify
+
+Verifikasi login pegawai. Header `Authorization: Bearer <token-layanan>`,
+body username atau email + password pegawai:
+
+```http
+POST /api/v1/auth/verify
+Authorization: Bearer <token-layanan>
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "username-atau-email-pegawai",
+  "password": "password-pegawai"
+}
+```
+
+Benar (`200`):
+
+```json
+{
+  "data": {
+    "id": 12,
+    "fullname": "Nama Pegawai",
+    "username": "nama.pegawai",
+    "email": "nama.pegawai@bps.go.id",
+    "nip": "199001012015011001",
+    "organisasi": "Seksi ...",
+    "unit_kerja": "BPS Kota Padang Panjang",
+    "no_hp": "08xxxxxxxxxx"
+  }
+}
+```
+
+Salah (`401`, sama persis untuk username tidak dikenal maupun password
+salah, supaya tidak membocorkan mana yang salah):
+
+```json
+{ "error": "Username/email atau password salah" }
+```
+
+Endpoint ini tidak menerbitkan token sesi pegawai; aplikasi pemakai
+membuat sesinya sendiri dari profil yang dikembalikan. Dibatasi
+10 permintaan/menit per token/IP dan 10 kegagalan per identitas per
+5 menit (`429`).
+
+### GET /master/employees
+
+Master pegawai untuk sinkronisasi dropdown, token layanan saja:
+
+```http
+GET /api/v1/master/employees
+Authorization: Bearer <token-layanan>
+Accept: application/json
+```
+
+Respons `200`: `data` berisi daftar pegawai (`id`, `fullname`,
+`username`, `email`, `nip`, `organisasi`, `unit_kerja`, `no_hp`),
+urut nama.
+
 ## Error
 
 - `401` token tidak ada/tidak valid/kedaluwarsa, atau login gagal.

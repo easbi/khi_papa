@@ -109,6 +109,85 @@
     </div>
 </div>
 
+<div class="row">
+    <div class="col-lg-5 col-md-12">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Buat Token Aplikasi/Layanan</h6>
+            </div>
+            <div class="card-body">
+                <p>Token untuk aplikasi lain (misal Sepakat) supaya bisa memverifikasi login pegawai dan membaca master pegawai KHI. Token ini tidak terikat akun pribadi dan tidak bisa membaca kegiatan siapa pun.</p>
+                @if (!($serviceReady ?? false))
+                    <div class="alert alert-warning">Jalankan migrasi dulu di server, lalu muat ulang halaman ini.</div>
+                @endif
+                <form method="POST" action="{{ route('api-tokens.service.store') }}">
+                    @csrf
+                    <div class="form-group">
+                        <label for="service_name">Nama aplikasi</label>
+                        <input id="service_name" class="form-control @error('service_name') is-invalid @enderror" type="text" name="service_name" value="{{ old('service_name') }}" placeholder="misal: Sepakat" maxlength="100" required>
+                        @error('service_name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="form-group">
+                        <label for="service_expires_days">Masa berlaku</label>
+                        <select id="service_expires_days" class="form-control" name="service_expires_days" required>
+                            <option value="90" selected>90 hari</option>
+                            <option value="180">6 bulan</option>
+                            <option value="365">1 tahun</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" type="submit" @if (!($serviceReady ?? false)) disabled @endif>Buat Token Layanan</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7 col-md-12">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Token Aplikasi/Layanan</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Aplikasi</th>
+                                <th>Dibuat</th>
+                                <th>Terakhir Dipakai</th>
+                                <th>Kedaluwarsa</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($serviceTokens ?? [] as $token)
+                                <tr>
+                                    <td>{{ optional($token->tokenable)->name ?? $token->name }}</td>
+                                    <td>{{ optional($token->created_at)->format('d-m-Y H:i') }}</td>
+                                    <td>{{ $token->last_used_at ? $token->last_used_at->format('d-m-Y H:i') : 'Belum pernah' }}</td>
+                                    <td>{{ isset($token->expires_at) && $token->expires_at ? $token->expires_at->format('d-m-Y') : '-' }}</td>
+                                    <td class="text-right">
+                                        <form method="POST" action="{{ route('api-tokens.service.destroy', $token->id) }}" onsubmit="return confirm('Cabut token layanan ini? Aplikasi itu tidak bisa verifikasi login lagi.')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Cabut</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">Belum ada token layanan.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     function salinToken() {
         var input = document.getElementById('plain-text-token');
