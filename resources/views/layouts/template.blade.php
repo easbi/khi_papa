@@ -323,6 +323,7 @@
                             </a>
                         </li>
 
+                        {{-- Menu Repository Tim Kerja disembunyikan sementara (2026-12-30), hapus komentar ini untuk menampilkan lagi.
                         <li class="nav-item">
                             <a class="nav-link" href="#">
                                 <i class="material-icons">verified_user</i>
@@ -330,6 +331,7 @@
                                 <span class="new-badge">cooming soon</span>
                             </a>
                         </li>
+                        --}}
                         <style type="text/css">
                             .new-badge {
                                 background-color: red;
