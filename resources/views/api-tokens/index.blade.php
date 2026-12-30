@@ -188,6 +188,158 @@
     </div>
 </div>
 
+<div class="row">
+    <div class="col-12">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Dokumentasi Penggunaan Token</h6>
+            </div>
+            <div class="card-body">
+                <style>
+                    .khi-doc pre {
+                        background: #f6f8fa;
+                        border: 1px solid #e9ecef;
+                        border-radius: 6px;
+                        padding: 12px;
+                        font-size: 13px;
+                        overflow-x: auto;
+                        white-space: pre;
+                    }
+
+                    .khi-doc h6 {
+                        margin-top: 1.25rem;
+                    }
+
+                    .khi-doc table {
+                        font-size: 14px;
+                    }
+                </style>
+                <div class="khi-doc">
+                    <p>Ada dua jenis token. <strong>Token pribadi</strong> (Buat Token Baru) bertindak atas nama Anda: membaca master, membaca kegiatan Anda, dan menambah kegiatan atas nama Anda. <strong>Token aplikasi/layanan</strong> milik aplikasi lain, tidak terikat akun pribadi, dan hanya bisa memverifikasi login pegawai serta membaca master pegawai. Satu aplikasi memakai satu token sendiri, jangan berbagi token antar aplikasi.</p>
+
+                    <h6>Alamat dasar dan header</h6>
+                    <pre>{{ url('/api/v1') }}</pre>
+                    <p>Setiap permintaan wajib membawa token dan menerima JSON:</p>
+                    <pre>Authorization: Bearer TOKEN_ANDA
+Accept: application/json
+Content-Type: application/json</pre>
+                    <p>Simpan token di berkas <code>.env</code> aplikasi pemakai, jangan di kode, repo, chat, atau tangkapan layar. Token hanya ditampilkan sekali saat dibuat; kalau hilang, buat token baru lalu cabut yang lama dengan tombol <strong>Cabut</strong> di tabel di atas.</p>
+
+                    <h6>Cek token masih hidup</h6>
+                    <pre>curl {{ url('/api/v1/me') }} \
+  -H "Authorization: Bearer TOKEN_ANDA" \
+  -H "Accept: application/json"</pre>
+                    <p>Token pribadi membalas profil pemiliknya beserta izin dan tanggal kedaluwarsa token. Token layanan membalas nama aplikasi, izinnya, dan tanggal kedaluwarsanya, cocok untuk peringatan sebelum token habis.</p>
+
+                    <h6>Token pribadi: endpoint</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Method</th>
+                                    <th>Endpoint</th>
+                                    <th>Kegunaan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>GET</td>
+                                    <td><code>/master/assignments?tahun=2026</code></td>
+                                    <td>Kombinasi Tim Kerja, Project, dan Kegiatan Utama milik pemilik token. <code>tahun=all</code> untuk semua tahun.</td>
+                                </tr>
+                                <tr>
+                                    <td>GET</td>
+                                    <td><code>/master/tim-kerja</code>, <code>/master/projects?tim_kerja_id=</code>, <code>/master/kegiatan-utama?project_id=&amp;tim_kerja_id=</code></td>
+                                    <td>Daftar master untuk pilihan berjenjang.</td>
+                                </tr>
+                                <tr>
+                                    <td>GET</td>
+                                    <td><code>/activities?date=2026-12-30</code></td>
+                                    <td>Kegiatan pemilik token. Bisa juga <code>from</code> + <code>to</code>, <code>jenis_kegiatan</code>, dan <code>per_page</code> 1-100.</td>
+                                </tr>
+                                <tr>
+                                    <td>POST</td>
+                                    <td><code>/activities</code></td>
+                                    <td>Menambah kegiatan atas nama pemilik token, validasinya sama dengan form web.</td>
+                                </tr>
+                                <tr>
+                                    <td>POST</td>
+                                    <td><code>/logout</code></td>
+                                    <td>Mencabut token yang sedang dipakai.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p>Contoh menambah kegiatan. Untuk UTAMA, <code>tim_kerja_id</code>, <code>project_id</code>, dan <code>kegiatan_utama_id</code> wajib dan harus saling cocok, ambil dari <code>/master/assignments</code>. Untuk TAMBAHAN ketiganya dikosongkan. Isi <code>external_id</code> yang unik per kegiatan supaya kiriman ulang tidak dobel: kiriman kedua dengan <code>external_id</code> sama membalas baris yang sudah ada dengan <code>duplicate: true</code>.</p>
+                    <pre>curl -X POST {{ url('/api/v1/activities') }} \
+  -H "Authorization: Bearer TOKEN_ANDA" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "wfo_wfh": "WFO",
+    "jenis_kegiatan": "UTAMA",
+    "tim_kerja_id": 37,
+    "project_id": 170,
+    "kegiatan_utama_id": 364,
+    "kegiatan": "Nama kegiatan",
+    "keterangan": "Keterangan tambahan",
+    "tgl": "2026-12-30",
+    "kuantitas": 1,
+    "satuan": "kegiatan",
+    "link": "https://contoh.go.id/bukti",
+    "is_done": true,
+    "source": "nama-aplikasi",
+    "external_id": "id-unik-kegiatan-ini"
+  }'</pre>
+                    <p><code>wfo_wfh</code> yang diterima: WFO, WFH, WFA, Lembur, Adhoc, TL, Lainnya. Berhasil membalas <code>201</code> dengan data kegiatan; data tidak valid membalas <code>422</code> berisi daftar kesalahan per field.</p>
+
+                    <h6>Token aplikasi/layanan: endpoint</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Method</th>
+                                    <th>Endpoint</th>
+                                    <th>Kegunaan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>POST</td>
+                                    <td><code>/auth/verify</code></td>
+                                    <td>Memverifikasi username/email + kata sandi pegawai KHI untuk login di aplikasi lain.</td>
+                                </tr>
+                                <tr>
+                                    <td>GET</td>
+                                    <td><code>/master/employees</code></td>
+                                    <td>Daftar pegawai untuk sinkronisasi: id, nama, username, email, nip, organisasi, unit kerja, nomor HP.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <pre>curl -X POST {{ url('/api/v1/auth/verify') }} \
+  -H "Authorization: Bearer TOKEN_LAYANAN" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "username-atau-email-pegawai", "password": "kata-sandi-pegawai"}'</pre>
+                    <p>Benar membalas <code>200</code> dengan profil pegawai: <code>id</code>, <code>fullname</code>, <code>username</code>, <code>email</code>, <code>nip</code>, <code>organisasi</code>, <code>unit_kerja</code>, <code>no_hp</code>. Salah membalas <code>401</code> dengan pesan yang sama baik username tidak dikenal maupun kata sandi salah. Percobaan dibatasi 10 kali per menit dan 10 kegagalan per aplikasi + identitas dalam 5 menit, selebihnya <code>429</code>. Endpoint ini tidak menerbitkan token untuk pegawai; sesi login diatur aplikasi pemakai sendiri.</p>
+
+                    <h6>Kode balasan</h6>
+                    <ul>
+                        <li><code>401</code> token tidak ada, salah, kedaluwarsa, atau sudah dicabut. Buat token baru di halaman ini.</li>
+                        <li><code>403</code> token benar tetapi jenis atau izinnya tidak cocok, misalnya token pribadi dipakai ke endpoint layanan atau sebaliknya.</li>
+                        <li><code>422</code> data kiriman tidak valid, periksa daftar kesalahan di balasannya.</li>
+                        <li><code>429</code> terlalu banyak percobaan, tunggu sebentar lalu coba lagi.</li>
+                    </ul>
+
+                    <h6>Perpanjangan token</h6>
+                    <p>Masa berlaku token 90 hari, 6 bulan, atau 1 tahun. Sebelum kedaluwarsa: buat token baru di halaman ini, ganti token di <code>.env</code> aplikasi pemakai, tes dengan <code>GET /me</code>, lalu cabut token lama. Dengan urutan itu aplikasi tidak pernah putus akses.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     function salinToken() {
         var input = document.getElementById('plain-text-token');
