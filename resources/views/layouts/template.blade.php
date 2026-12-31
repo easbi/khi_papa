@@ -699,9 +699,10 @@
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js"
         integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous">
     </script>
-    {{-- Chart.js + app-blog-overview demo template tidak dimuat di layout: canvas blog-overview-*
-         hanya ada di public/template/index.html, bukan halaman aplikasi. Dashboard
-         (dailyactivity/index) memuat Chart.js-nya sendiri. --}}
+    {{-- Chart.js tetap dimuat: shards-dashboards.min.js mewajibkannya ada. Yang dilepas
+         hanya app-blog-overview demo template (canvas blog-overview-* hanya ada di
+         public/template/index.html, bukan halaman aplikasi). --}}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.1/Chart.min.js"></script>
     <script src="https://unpkg.com/shards-ui@latest/dist/js/shards.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sharrre/2.0.1/jquery.sharrre.min.js"></script>
     <script src="{{ asset('template/scripts/extras.1.1.0.min.js') }}"></script>
