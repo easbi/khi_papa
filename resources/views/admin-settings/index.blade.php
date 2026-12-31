@@ -171,16 +171,22 @@
                     <p class="text-muted mb-0">Belum ada hari libur terdaftar. Sabtu-Minggu tetap dianggap libur.</p>
                 @else
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0">
+                        <table id="tabel-hari-libur" class="table table-sm mb-0" style="width:100%">
                             <thead>
-                                <tr><th>Tanggal</th><th>Nama</th><th>Sumber</th><th></th></tr>
+                                <tr><th>Tanggal</th><th>Nama</th><th>Sumber</th><th>Aksi</th></tr>
                             </thead>
                             <tbody>
                                 @foreach ($hariLibur as $libur)
                                     <tr>
-                                        <td>{{ \Carbon\Carbon::parse($libur->tanggal)->isoFormat('dddd, D MMMM YYYY') }}</td>
+                                        <td data-order="{{ \Carbon\Carbon::parse($libur->tanggal)->format('Y-m-d') }}">{{ \Carbon\Carbon::parse($libur->tanggal)->isoFormat('dddd, D MMMM YYYY') }}</td>
                                         <td>{{ $libur->nama }}</td>
-                                        <td>{{ $libur->sumber === 'api' ? 'API' : 'Manual' }}</td>
+                                        <td>
+                                            @if ($libur->sumber === 'api')
+                                                <span class="badge" style="background:#e0f2fe;color:#075985">API</span>
+                                            @else
+                                                <span class="badge" style="background:#fef3c7;color:#92400e">Manual</span>
+                                            @endif
+                                        </td>
                                         <td class="text-right">
                                             <form method="POST" action="{{ route('admin-settings.holidays.destroy', $libur->id) }}"
                                                 onsubmit="return confirm('Hapus hari libur {{ addslashes($libur->nama) }}?')">
@@ -200,3 +206,40 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script type="text/javascript">
+$(document).ready(function() {
+    if ($('#tabel-hari-libur').length && $.fn.DataTable) {
+        $('#tabel-hari-libur').DataTable({
+            scrollX: true,
+            searching: true,
+            ordering: true,
+            order: [[0, 'asc']],
+            paging: true,
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, 'Semua']],
+            autoWidth: false,
+            columnDefs: [
+                { targets: 3, orderable: false, searchable: false }
+            ],
+            language: {
+                search: 'Cari:',
+                searchPlaceholder: 'Nama hari libur…',
+                lengthMenu: 'Tampilkan _MENU_ baris',
+                info: 'Menampilkan _START_–_END_ dari _TOTAL_ hari libur',
+                infoEmpty: 'Tidak ada hari libur',
+                infoFiltered: '(disaring dari _MAX_ hari libur)',
+                zeroRecords: 'Tidak ada hari libur yang cocok',
+                paginate: {
+                    first: 'Awal',
+                    last: 'Akhir',
+                    next: 'Berikutnya',
+                    previous: 'Sebelumnya'
+                }
+            }
+        });
+    }
+});
+</script>
+@endpush
