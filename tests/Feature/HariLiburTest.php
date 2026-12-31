@@ -341,4 +341,29 @@ class HariLiburTest extends TestCase
         $this->assertSame('https://example.test/surat-sakit', $row->link);
         $this->assertNull($row->berkas);
     }
+
+    public function test_laporan_pimpinan_digeser_ke_hari_kerja_bila_tanggal_2_libur(): void
+    {
+        Queue::fake();
+        // 2 Januari 2027 Sabtu; daftarkan juga Senin 4 Januari libur,
+        // jadi hari kirimnya Selasa 5 Januari 2027.
+        Holiday::create(['tanggal' => '2027-01-04', 'nama' => 'Libur Uji', 'sumber' => 'manual']);
+
+        Carbon::setTestNow('2027-01-02 14:00:00');
+        $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
+        Queue::assertNothingPushed();
+
+        Carbon::setTestNow('2027-01-04 14:00:00');
+        $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
+        Queue::assertNothingPushed();
+
+        Carbon::setTestNow('2027-01-05 14:00:00');
+        $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
+        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 1);
+
+        // Hari berikutnya tidak dobel.
+        Carbon::setTestNow('2027-01-06 14:00:00');
+        $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
+        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 1);
+    }
 }

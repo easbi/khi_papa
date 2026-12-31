@@ -32,9 +32,12 @@ class Kernel extends ConsoleKernel
             ->dailyAt('00:20')
             ->appendOutputTo(storage_path('logs/send-birthday-reminders.log'));
 
-        // Kirim laporan bulanan terakhir pukul 14:00
+        // Laporan bulanan pimpinan: tanggal 2 pukul 14:00, digeser ke
+        // hari kerja berikutnya bila tanggal 2 libur/akhir pekan.
+        // Command-nya sendiri yang memutuskan hari kirimnya, jadi
+        // scheduler menjalankannya tiap hari pukul 14:00.
         $schedule->command('send-notif-leader-monthly-report --no-interaction')
-            ->monthlyOn(2, '14:00')
+            ->dailyAt('14:00')
             ->appendOutputTo(storage_path('logs/send-notif-leader-monthly-report.log'));
 
         // Dispatch daily messages tiap hari kerja pukul 11:30

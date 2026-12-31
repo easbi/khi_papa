@@ -17,13 +17,20 @@ class SendNotifLeaderMonthlyReport extends Command
 
     public function handle()
     {
-        // Hari libur (Sabtu-Minggu / daftar di Pengaturan Admin):
-        // notifikasi WA terjadwal tidak dikirim.
-        if (\App\Helpers\HariLibur::apakahLibur()) {
-            $this->info('Hari libur, notifikasi WA tidak dikirim.');
+        // Laporan dikirim tanggal 2 pukul 14:00. Bila tanggal 2 libur
+        // atau akhir pekan, digeser ke hari kerja pertama sesudahnya
+        // supaya laporan bulan itu tidak hilang. Command ini dijalankan
+        // scheduler tiap hari, tetapi hanya mengirim tepat pada hari
+        // kirim tersebut, jadi tidak dobel.
+        $hariKirim = Carbon::today()->startOfMonth()->addDay();
+        while (\App\Helpers\HariLibur::apakahLibur($hariKirim)) {
+            $hariKirim->addDay();
+        }
+        if (! Carbon::today()->isSameDay($hariKirim)) {
+            $this->info('Bukan hari kirim laporan bulanan pimpinan ('.$hariKirim->format('Y-m-d').').');
             return Command::SUCCESS;
         }
-        $lastMonth = Carbon::now()->subMonth();
+        $lastMonth = $hariKirim->copy()->subMonth();
         $monthName = $lastMonth->translatedFormat('F Y');
         $startDate = $lastMonth->startOfMonth()->format('Y-m-d');
         $endDate = $lastMonth->endOfMonth()->format('Y-m-d');
@@ -53,8 +60,8 @@ class SendNotifLeaderMonthlyReport extends Command
         }
 
         $message .= "📋 Rata- rata Persentase Keaktifan Pengisian KHI : {$stats['rata_rata']}%\n\n"
-            . "📊 Monitoring lengkap dapat di akses di : https://sipalink.id/khi/public/act/monitoring\n\n"
-            . "_Notifikasi Laporan ini secara otomatis sistem KHI di akhir bulan untuk pimpinan_";
+            . "📊 Monitoring lengkap dapat di akses di : https://sipalink.id/khi/act/monitoring\n\n"
+            . "_Notifikasi laporan ini dikirim otomatis oleh sistem KHI pada awal bulan untuk pimpinan_";
 
         $details = [
             'message' => $message,
@@ -134,8 +141,9 @@ class SendNotifLeaderMonthlyReport extends Command
         $workingDays = 0;
 
         while ($start->lte($end)) {
-            // Skip Sabtu (6) dan Minggu (0)
-            if (!in_array($start->dayOfWeek, [0, 6])) {
+            // Skip Sabtu/Minggu dan hari libur terdaftar di Pengaturan
+            // Admin, supaya persentase tidak dihukum hari libur.
+            if (! \App\Helpers\HariLibur::apakahLibur($start)) {
                 $workingDays++;
             }
             $start->addDay();
