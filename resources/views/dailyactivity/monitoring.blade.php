@@ -62,6 +62,25 @@
 </div>
 <!-- End Default Pencarian -->
 
+
+<!-- Tren Kerajinan Pengisian -->
+<div class="row">
+    <div class="col">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Tren Kerajinan Pengisian KHI</h6>
+                <small class="text-muted">Rata-rata persentase keaktifan pegawai per bulan, 12 bulan terakhir sampai bulan terpilih. Hari kerja Senin&ndash;Jumat dikurangi hari libur terdaftar; garis putus-putus adalah target 80%.</small>
+            </div>
+            <div class="card-body">
+                <div style="position:relative;height:320px;max-height:60vh;">
+                    <canvas id="trenKerajinan"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Tren Kerajinan Pengisian -->
+
 <!-- Default Light Table -->
 <div class="row">
 	<div class="col">
@@ -135,25 +154,56 @@
       "scrollX": true,
        responsive: true
     });
-  } );
 
-  // Get references to the select element and the button
-    const selectElement1 = document.getElementById('bulan');
-    const selectElement2 = document.getElementById('tahun');
-    const buttonElement = document.getElementById('export');
-
-    // Add event listener to the select element
-    selectElement.addEventListener('change', function() {
-        // Check the selected option's value
-        if ((selectElement1.value === '') || (selectElement2.value === '') ) {
-            // Disable the button if option 1 is selected
-            // event.preventDefault();
-            link.setAttribute('disabled', 'disabled');
-        } else {
-            // Enable the button for other options
-            link.removeAttribute('disabled');
+    var canvas = document.getElementById('trenKerajinan');
+    if (canvas && typeof Chart !== 'undefined') {
+      var label = @json($trenKerajinan['label'] ?? []);
+      var nilai = @json($trenKerajinan['nilai'] ?? []);
+      new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: label,
+          datasets: [
+            {
+              label: 'Rata-rata keaktifan (%)',
+              data: nilai,
+              borderColor: '#0069d9',
+              backgroundColor: 'rgba(0, 105, 217, 0.12)',
+              pointBackgroundColor: '#0069d9',
+              pointRadius: 3,
+              lineTension: 0.25,
+              fill: true,
+              spanGaps: false
+            },
+            {
+              label: 'Target 80%',
+              data: label.map(function () { return 80; }),
+              borderColor: '#d97706',
+              borderDash: [6, 6],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          tooltips: {
+            callbacks: {
+              label: function (item, data) {
+                var v = data.datasets[item.datasetIndex].data[item.index];
+                return data.datasets[item.datasetIndex].label + ': ' + (v === null ? '-' : v + '%');
+              }
+            }
+          },
+          scales: {
+            yAxes: [{
+              ticks: { min: 0, max: 100, stepSize: 20, callback: function (v) { return v + '%'; } }
+            }]
+          }
         }
-    });
-
+      });
+    }
+  } );
 </script>
 @endpush

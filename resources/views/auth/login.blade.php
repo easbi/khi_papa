@@ -151,7 +151,7 @@
                     <button class="khi-login__submit" type="submit" id="khi-login-submit">Masuk ke KHI</button>
                 </form>
 
-                <p class="khi-login__note">Gunakan akun resmi yang terdaftar di KHI.<br>Jangan bagikan password kepada siapa pun.</p>
+                <p class="khi-login__note">Gunakan akun resmi yang terdaftar di KHI.<br>Jangan bagikan password kepada siapa pun.<br>KHI versi {{ config('app.version') }}</p>
             </div>
         </section>
     </main>

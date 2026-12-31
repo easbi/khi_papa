@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    /* Versi aplikasi KHI, ditampilkan di footer dan login. */
+    'version' => '2.2.0',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

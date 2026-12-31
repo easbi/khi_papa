@@ -1686,10 +1686,94 @@ class ActivitiesController extends Controller
             ->sortByDesc('score')
             ->values();
 
-        return view('dailyactivity.monitoring', compact('rankTodayEmployees', 'months', 'years', 'bulan', 'tahun'))
+        $trenKerajinan = $this->trenKerajinan($bulan, $tahun);
+
+        return view('dailyactivity.monitoring', compact('rankTodayEmployees', 'months', 'years', 'bulan', 'tahun', 'trenKerajinan'))
             ->with('i', (request()->input('page', 1) - 1) * 5);
     }
 
+
+    /**
+     * Tren kerajinan pengisian KHI 12 bulan terakhir sampai bulan
+     * terpilih: rata-rata persentase keaktifan pegawai per bulan.
+     * Pegawai yang dihitung dan hari kerja (Senin-Jumat dikurangi
+     * hari libur terdaftar) sama seperti laporan bulanan pimpinan.
+     * Bulan berjalan dihitung sampai hari ini; bulan yang belum
+     * berjalan nilainya null supaya garis grafik berhenti.
+     */
+    private function trenKerajinan($bulan, $tahun)
+    {
+        $akhir = Carbon::createFromDate((int) $tahun, (int) $bulan, 1)->startOfMonth();
+        $awal = $akhir->copy()->subMonths(11);
+        $hariIni = Carbon::today();
+
+        $pegawai = User::whereNotIn('id', [2, 12, 26, 28, 29, 30])->pluck('nip');
+        $jumlahPegawai = $pegawai->count();
+
+        // Hari libur terdaftar dalam rentang tren, sekali query.
+        $libur = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('holidays')) {
+            $libur = DB::table('holidays')
+                ->whereBetween('tanggal', [$awal->format('Y-m-d'), $akhir->copy()->endOfMonth()->format('Y-m-d')])
+                ->pluck('tanggal')
+                ->map(fn ($t) => Carbon::parse($t)->format('Y-m-d'))
+                ->flip()
+                ->all();
+        }
+
+        // Tanggal unik terisi per pegawai per bulan, sekali query.
+        $terisi = [];
+        if ($jumlahPegawai > 0) {
+            $baris = DB::table('daily_activity')
+                ->whereIn('nip', $pegawai)
+                ->whereBetween('tgl', [$awal->format('Y-m-d'), $akhir->copy()->endOfMonth()->format('Y-m-d')])
+                ->select('nip', DB::raw('DATE(tgl) as tanggal'))
+                ->distinct()
+                ->get();
+            foreach ($baris as $b) {
+                $kunciBulan = substr($b->tanggal, 0, 7);
+                $terisi[$kunciBulan][$b->nip] = ($terisi[$kunciBulan][$b->nip] ?? 0) + 1;
+            }
+        }
+
+        $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $label = [];
+        $nilai = [];
+        $cursor = $awal->copy();
+        for ($i = 0; $i < 12; $i++) {
+            $label[] = $namaBulan[$cursor->month - 1] . ' ' . $cursor->year;
+
+            if ($cursor->gt($hariIni->copy()->startOfMonth()) || $jumlahPegawai === 0) {
+                $nilai[] = null;
+                $cursor->addMonth();
+                continue;
+            }
+
+            $batas = $cursor->isSameMonth($hariIni) ? $hariIni : $cursor->copy()->endOfMonth();
+            $hariKerja = 0;
+            for ($d = $cursor->copy()->startOfMonth(); $d->lte($batas); $d->addDay()) {
+                if ($d->isWeekday() && ! isset($libur[$d->format('Y-m-d')])) {
+                    $hariKerja++;
+                }
+            }
+
+            if ($hariKerja === 0) {
+                $nilai[] = null;
+                $cursor->addMonth();
+                continue;
+            }
+
+            $total = 0;
+            foreach ($pegawai as $nip) {
+                $hariIsi = $terisi[$cursor->format('Y-m')][$nip] ?? 0;
+                $total += min(100, ($hariIsi / $hariKerja) * 100);
+            }
+            $nilai[] = round($total / $jumlahPegawai, 1);
+            $cursor->addMonth();
+        }
+
+        return ['label' => $label, 'nilai' => $nilai];
+    }
 
     public function filterMonthYear2(Request $request)
     {
@@ -1796,7 +1880,9 @@ class ActivitiesController extends Controller
         // dd($rankTodayEmployees);
 
 
-        return view('dailyactivity.monitoring', compact('rankTodayEmployees', 'months', 'years', 'bulan', 'tahun'))->with('i', (request()->input('page', 1) - 1) * 5);
+        $trenKerajinan = $this->trenKerajinan($bulan, $tahun);
+
+        return view('dailyactivity.monitoring', compact('rankTodayEmployees', 'months', 'years', 'bulan', 'tahun', 'trenKerajinan'))->with('i', (request()->input('page', 1) - 1) * 5);
     }
 
     public function indexkhiexportToExcel($bulan, $tahun)
