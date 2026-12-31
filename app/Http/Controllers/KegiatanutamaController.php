@@ -87,7 +87,7 @@ class KegiatanutamaController extends Controller
             'created_by' => Auth::user()->id,
         ]);
 
-        return redirect()->route('kegiatanutama.index')
+        return redirect()->route('kegiatanutama.index', ['tahun' => $this->tahunTim($request->tim_kerja_id)])
                         ->with('success','Kegiatan Utama Sukses Ditambahkan!');
     }
 
@@ -145,7 +145,7 @@ class KegiatanutamaController extends Controller
         ]);
 
         // Redirect ke halaman yang sesuai dengan pesan sukses
-        return redirect()->route('kegiatanutama.index')->with('success', 'kegiatan utama berhasil diperbarui!');
+        return redirect()->route('kegiatanutama.index', ['tahun' => $this->tahunTim($kegiatanutama->tim_kerja_id)])->with('success', 'kegiatan utama berhasil diperbarui!');
     }
 
     /**
@@ -156,7 +156,13 @@ class KegiatanutamaController extends Controller
      */
     public function destroy(Kegiatanutama $kegiatanutama)
     {
+        $tahun = $this->tahunTim($kegiatanutama->tim_kerja_id);
         $kegiatanutama->delete();
-        return redirect()->route('kegiatanutama.index')->with('success', 'Kegiatan nutama berhasil dihapus!');
+        return redirect()->route('kegiatanutama.index', ['tahun' => $tahun])->with('success', 'Kegiatan nutama berhasil dihapus!');
+    }
+    /** Tahun kerja tim induk, untuk redirect index tetap di tahun data. */
+    private function tahunTim($timKerjaId)
+    {
+        return DB::table('master_tim_kerja')->where('id', $timKerjaId)->value('tahun_kerja') ?? date('Y');
     }
 }

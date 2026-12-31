@@ -133,7 +133,7 @@ class AssigntimController extends Controller
             ]);
         }
 
-        return redirect()->route('assigntim.index')
+        return redirect()->route('assigntim.index', ['tahun' => $this->tahunTim($request->tim_kerja_id)])
                         ->with('success','Alokasi Anggota Sukses Ditambahkan!');
     }
 
@@ -208,7 +208,7 @@ class AssigntimController extends Controller
         ]);
 
         // Redirect ke halaman yang sesuai dengan pesan sukses
-        return redirect()->route('assigntim.index')->with('success', 'Anggota berhasil diperbarui!');
+        return redirect()->route('assigntim.index', ['tahun' => $this->tahunTim($assigntim->tim_kerja_id)])->with('success', 'Anggota berhasil diperbarui!');
     }
 
     /**
@@ -219,8 +219,9 @@ class AssigntimController extends Controller
      */
     public function destroy(Assigntim $assigntim)
     {
+        $tahun = $this->tahunTim($assigntim->tim_kerja_id);
         $assigntim->delete();
-        return redirect()->route('assigntim.index')->with('success', 'Anggota berhasil dihapus!');
+        return redirect()->route('assigntim.index', ['tahun' => $tahun])->with('success', 'Anggota berhasil dihapus!');
     }
 
     public function exportToExcel()
@@ -305,5 +306,10 @@ class AssigntimController extends Controller
         header("Content-Disposition: attachment; filename=\"{$fileName}\"");
         $writer->save('php://output');
         exit;
+    }
+    /** Tahun kerja tim induk, untuk redirect index tetap di tahun data. */
+    private function tahunTim($timKerjaId)
+    {
+        return DB::table('master_tim_kerja')->where('id', $timKerjaId)->value('tahun_kerja') ?? date('Y');
     }
 }

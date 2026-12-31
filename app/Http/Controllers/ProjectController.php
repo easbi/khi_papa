@@ -68,7 +68,7 @@ class ProjectController extends Controller
             'created_by' => Auth::user()->id,
         ]);
 
-        return redirect()->route('project.index')
+        return redirect()->route('project.index', ['tahun' => $this->tahunTim($request->tim_kerja_id)])
                         ->with('success','Lisensi Aplikasi Sukses Ditambahkan!');
     }
 
@@ -120,7 +120,7 @@ class ProjectController extends Controller
         ]);
 
         // Redirect ke halaman yang sesuai dengan pesan sukses
-        return redirect()->route('project.index')->with('success', 'Project berhasil diperbarui!');
+        return redirect()->route('project.index', ['tahun' => $this->tahunTim($project->tim_kerja_id)])->with('success', 'Project berhasil diperbarui!');
     }
 
     /**
@@ -131,8 +131,14 @@ class ProjectController extends Controller
      */
     public function destroy(Project $project)
     {
+        $tahun = $this->tahunTim($project->tim_kerja_id);
         $project->delete();
-        return redirect()->route('project.index')->with('success', 'Project berhasil dihapus!');
+        return redirect()->route('project.index', ['tahun' => $tahun])->with('success', 'Project berhasil dihapus!');
 
+    }
+    /** Tahun kerja tim induk, untuk redirect index tetap di tahun data. */
+    private function tahunTim($timKerjaId)
+    {
+        return DB::table('master_tim_kerja')->where('id', $timKerjaId)->value('tahun_kerja') ?? date('Y');
     }
 }

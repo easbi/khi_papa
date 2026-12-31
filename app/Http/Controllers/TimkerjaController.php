@@ -74,7 +74,7 @@ class TimkerjaController extends Controller
             'created_by' => Auth::user()->id,
         ]);
 
-        return redirect()->route('timkerja.index')
+        return redirect()->route('timkerja.index', ['tahun' => $request->tahun_kerja])
                         ->with('success','Lisensi Aplikasi Sukses Ditambahkan!');
     }
 
@@ -124,7 +124,7 @@ class TimkerjaController extends Controller
         ]);
 
         // Redirect ke halaman yang sesuai dengan pesan sukses
-        return redirect()->route('timkerja.index')->with('success', 'Tim berhasil diperbarui!');
+        return redirect()->route('timkerja.index', ['tahun' => $timkerja->tahun_kerja])->with('success', 'Tim berhasil diperbarui!');
     }
 
     /**
@@ -135,8 +135,9 @@ class TimkerjaController extends Controller
      */
     public function destroy(Timkerja $timkerja)
     {
+        $tahun = $timkerja->tahun_kerja;
         $timkerja->delete();
-        return redirect()->route('timkerja.index')->with('success', 'Tim berhasil dihapus!');
+        return redirect()->route('timkerja.index', ['tahun' => $tahun])->with('success', 'Tim berhasil dihapus!');
 
     }
 
