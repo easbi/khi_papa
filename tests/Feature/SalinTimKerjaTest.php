@@ -89,7 +89,8 @@ class SalinTimKerjaTest extends TestCase
         $this->actingAs($this->ketua)->post("/timkerja/{$this->timId}/salin", $this->payload())
             ->assertRedirect(route('timkerja.index', ['tahun' => $this->tahun + 1]));
         $this->assertDatabaseHas('master_tim_kerja', [
-            'nama_tim_kerja' => 'Tim Diseminasi', 'tahun_kerja' => $this->tahun + 1]);
+            'nama_tim_kerja' => 'Tim Diseminasi', 'tahun_kerja' => $this->tahun + 1,
+            'nip_ketua_tim' => '222']);
         $this->assertSame(2, DB::table('master_project')->count());
         $this->assertSame(2, DB::table('master_kegiatan_utama')->count());
         $this->assertSame(2, DB::table('master_assign_anggota')->count());

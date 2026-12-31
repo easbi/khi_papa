@@ -247,7 +247,8 @@ class TimkerjaController extends Controller
     /** Salin satu baris: semua kolom kecuali id/timestamps, timpa $override. */
     private function salinBaris(string $tabel, $sumber, array $override): int
     {
-        $data = (array) $sumber;
+        $data = $sumber instanceof \Illuminate\Database\Eloquent\Model
+            ? $sumber->getAttributes() : (array) $sumber;
         unset($data['id'], $data['created_at'], $data['updated_at']);
         $kolom = \Illuminate\Support\Facades\Schema::getColumnListing($tabel);
         $data = array_intersect_key($data, array_flip($kolom));
