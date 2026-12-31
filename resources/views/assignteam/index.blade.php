@@ -33,6 +33,9 @@
     .pohon-kegiatan:hover, .pohon-proyek-kepala:hover { background: var(--aksen-lembut); }
     .pohon-proyek-kepala { border-radius: 8px; }
     .pohon-judul { font-weight: 700; font-size: 17px; color: #343a40; }
+    .pohon-kartu-ketua { border-color: #fed7aa; box-shadow: 0 3px 14px rgba(234,88,12,.16); }
+    .pohon-label-ketua { display: inline-block; vertical-align: 2px; margin-left: 8px; background: #ea580c; color: #fff;
+        border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .pohon-sub { color: #5a6169; font-size: 13px; margin-top: 2px; }
     .pohon-isi { padding: 0 16px 10px; }
     .pohon-proyek { border-top: 1px solid #eef0f3; }
@@ -82,7 +85,8 @@
     .filter-cari input { width: 100%; }
     .filter-tombol { display: flex; gap: 6px; flex-wrap: wrap; }
     .filter-pemisah { width: 1px; align-self: stretch; background: #e1e5eb; }
-    #pohon-tim-saya.pohon-saring-aktif { background: #2563eb !important; border-color: #2563eb !important; color: #fff !important; }
+    #pohon-peran { width: auto; }
+    #pohon-peran.pohon-saring-aktif { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
     @media (max-width: 767px) {
         .filter-bilah { top: 60px; padding: 10px 12px; }
         .filter-pemisah { display: none; }
@@ -162,7 +166,12 @@
         </div>
         <div class="filter-grup">
             <div class="filter-tombol">
-                <button type="button" id="pohon-tim-saya" class="btn btn-outline-secondary btn-sm" aria-pressed="false">Tim saya</button>
+                <select id="pohon-peran" class="form-control form-control-sm" aria-label="Saring peran saya" title="Saring menurut peran saya di tim">
+                    <option value="semua" selected>Semua tim</option>
+                    <option value="saya">Tim saya</option>
+                    <option value="ketua">Saya ketua</option>
+                    <option value="anggota">Saya anggota</option>
+                </select>
                 @if ($totalKosong > 0)
                 <button type="button" id="pohon-saring-kosong" class="btn btn-outline-secondary btn-sm" aria-pressed="false">
                     Belum ada anggota: {{ $totalKosong }}
@@ -206,10 +215,17 @@
 </div>
 @endif
 
-@php $kodeTerpakai = []; @endphp
-@forelse ($tims as $tim)
 @php
-    $aksenTim = '#64748b'; $aksenLembutTim = '#f1f5f9';
+    $kodeTerpakai = [];
+    // Tim yang user ketuai paling atas, urutan existing dipertahankan di dalam tiap kelompok
+    $timsUrut = $tims->filter(fn($t) => Auth::user()->nip == $t->nip_ketua_tim)
+        ->concat($tims->reject(fn($t) => Auth::user()->nip == $t->nip_ketua_tim));
+@endphp
+@forelse ($timsUrut as $tim)
+@php
+    $sayaKetua = Auth::user()->nip == $tim->nip_ketua_tim;
+    $aksenTim = $sayaKetua ? '#ea580c' : '#64748b';
+    $aksenLembutTim = $sayaKetua ? '#fff7ed' : '#f1f5f9';
     $namaKecil = strtolower($tim->nama_tim_kerja);
     $petaKode = ['kependudukan' => 'KDK', 'kesejahteraan' => 'KSR', 'kesra' => 'KSR', 'keuangan' => 'KEU',
         'diseminasi' => 'DSM', 'pengolahan' => 'PLH', 'kepegawaian' => 'KPG', 'perencanaan' => 'PRC',
@@ -243,19 +259,20 @@
     $kodeTerpakai[$inisialTim] = true;
     $bukaAwal = Auth::user()->nip == $tim->nip_ketua_tim || (Auth::user()->id == 1 && $loop->first);
     $kosongTim = 0;
-    $timSaya = Auth::user()->nip == $tim->nip_ketua_tim;
+    $sayaAnggota = false;
     foreach ($tim->projects as $p) {
         foreach ($p->kegiatan as $k) {
             if ($k->anggota->isEmpty()) $kosongTim++;
-            if (!$timSaya && $k->anggota->contains(fn($a) => $a->anggota_nip == Auth::user()->nip)) $timSaya = true;
+            if (!$sayaAnggota && $k->anggota->contains(fn($a) => $a->anggota_nip == Auth::user()->nip)) $sayaAnggota = true;
         }
     }
+    $timSaya = $sayaKetua || $sayaAnggota;
 @endphp
-<div class="pohon-kartu" style="--aksen: {{ $aksenTim }}; --aksen-lembut: {{ $aksenLembutTim }}" data-tim-saya="{{ $timSaya ? '1' : '0' }}" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
+<div class="pohon-kartu{{ $sayaKetua ? ' pohon-kartu-ketua' : '' }}" style="--aksen: {{ $aksenTim }}; --aksen-lembut: {{ $aksenLembutTim }}" data-tim-saya="{{ $timSaya ? '1' : '0' }}" data-saya-ketua="{{ $sayaKetua ? '1' : '0' }}" data-saya-anggota="{{ $sayaAnggota ? '1' : '0' }}" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
     <div class="pohon-kepala" data-toggle-kartu>
         <span class="pohon-inisial" aria-hidden="true">{{ $inisialTim }}</span>
         <div style="flex:1;min-width:0">
-            <div class="pohon-judul">{{ $tim->nama_tim_kerja }}</div>
+            <div class="pohon-judul">{{ $tim->nama_tim_kerja }}@if ($sayaKetua)<span class="pohon-label-ketua">Anda ketua</span>@endif</div>
             <div class="pohon-sub">Ketua: {{ $tim->nama_ketua_tim ?? '-' }} · {{ $tim->projects->count() }} proyek · {{ $tim->jumlahKegiatan }} kegiatan utama · {{ $tim->jumlahAnggota }} orang</div>
         </div>
         @if ($kosongTim > 0)
@@ -357,7 +374,7 @@
     </section>
 @foreach ($tims as $tim)
     @if ($tim->bolehUbah)
-    <section id="panel-tim-{{ $tim->id }}" data-aksen="#64748b">
+    <section id="panel-tim-{{ $tim->id }}" data-aksen="{{ Auth::user()->nip == $tim->nip_ketua_tim ? '#ea580c' : '#64748b' }}">
         <h5>{{ $tim->nama_tim_kerja }}</h5>
         <div class="panel-sub">Tim kerja · {{ $tim->tahun_kerja }} · Ketua: {{ $tim->nama_ketua_tim ?? '-' }}</div>
         <div class="panel-bagian">
@@ -380,7 +397,7 @@
     @endif
     @foreach ($tim->projects as $project)
         @if ($tim->bolehUbah)
-        <section id="panel-proyek-{{ $project->id }}" data-aksen="#64748b">
+        <section id="panel-proyek-{{ $project->id }}" data-aksen="{{ Auth::user()->nip == $tim->nip_ketua_tim ? '#ea580c' : '#64748b' }}">
             <h5>{{ $project->nama_project }}</h5>
             <div class="panel-sub">Proyek · {{ $tim->nama_tim_kerja }} · {{ $tim->tahun_kerja }}</div>
             <div class="panel-bagian">
@@ -411,7 +428,7 @@
         </section>
         @endif
         @foreach ($project->kegiatan as $kegiatan)
-        <section id="panel-kegiatan-{{ $kegiatan->id }}" data-aksen="#64748b">
+        <section id="panel-kegiatan-{{ $kegiatan->id }}" data-aksen="{{ Auth::user()->nip == $tim->nip_ketua_tim ? '#ea580c' : '#64748b' }}">
             <h5>{{ $kegiatan->nama_kegiatan_utama }}</h5>
             <div class="panel-sub">Kegiatan utama · {{ $project->nama_project }} · {{ $tim->nama_tim_kerja }}</div>
             <div class="panel-bagian">
@@ -586,9 +603,9 @@
 
     var kotakCari = document.getElementById('pohon-cari');
     var tombolKosong = document.getElementById('pohon-saring-kosong');
-    var tombolTimSaya = document.getElementById('pohon-tim-saya');
+    var pilihanPeran = document.getElementById('pohon-peran');
     var saringKosong = false;
-    var saringTimSaya = false;
+    var saringPeran = 'semua';
 
     function segarkan() {
         var q = kotakCari ? kotakCari.value.trim().toLowerCase() : '';
@@ -619,8 +636,11 @@
                     }
                 }
             });
-            var cocokTimSaya = !saringTimSaya || kartu.getAttribute('data-tim-saya') === '1';
-            var tampilKartu = cocokTimSaya && (adaDiDalam || (!saringKosong && (q === '' || cocokKartu)));
+            var cocokPeran = saringPeran === 'semua'
+                || (saringPeran === 'saya' && kartu.getAttribute('data-tim-saya') === '1')
+                || (saringPeran === 'ketua' && kartu.getAttribute('data-saya-ketua') === '1')
+                || (saringPeran === 'anggota' && kartu.getAttribute('data-saya-anggota') === '1');
+            var tampilKartu = cocokPeran && (adaDiDalam || (!saringKosong && (q === '' || cocokKartu)));
             kartu.style.display = tampilKartu ? '' : 'none';
             if (tampilKartu) {
                 adaYangTampil = true;
@@ -649,10 +669,9 @@
     }
     if (tombolKosong) tombolKosong.addEventListener('click', alihSaringKosong);
     document.getElementById('ringkas-kosong').addEventListener('click', alihSaringKosong);
-    tombolTimSaya.addEventListener('click', function () {
-        saringTimSaya = !saringTimSaya;
-        tombolTimSaya.classList.toggle('pohon-saring-aktif', saringTimSaya);
-        tombolTimSaya.setAttribute('aria-pressed', saringTimSaya ? 'true' : 'false');
+    if (pilihanPeran) pilihanPeran.addEventListener('change', function () {
+        saringPeran = pilihanPeran.value;
+        pilihanPeran.classList.toggle('pohon-saring-aktif', saringPeran !== 'semua');
         segarkan();
     });
 })();
