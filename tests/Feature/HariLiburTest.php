@@ -253,6 +253,9 @@ class HariLiburTest extends TestCase
         $row = DB::table('daily_activity')->first();
         $this->assertSame('Sakit', $row->kegiatan);
         $this->assertNull($row->tim_kerja_id);
+        // Tanpa kuantitas/satuan tersimpan 1 hari (kolom NOT NULL di server).
+        $this->assertEquals(1, $row->kuantitas);
+        $this->assertSame('hari', $row->satuan);
     }
 
     public function test_store_utama_normal_tetap_wajib_master(): void
@@ -282,6 +285,8 @@ class HariLiburTest extends TestCase
         $row = DB::table('daily_activity')->first();
         $this->assertSame('Cuti', $row->kegiatan);
         $this->assertNull($row->tim_kerja_id);
+        $this->assertEquals(1, $row->kuantitas);
+        $this->assertSame('hari', $row->satuan);
     }
 
     public function test_rekap_tanggal_belum_isi_melewati_libur_akhir_pekan_dan_sakit(): void

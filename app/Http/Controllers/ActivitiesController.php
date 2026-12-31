@@ -785,19 +785,24 @@ class ActivitiesController extends Controller
             $tgl_selesai = NULL;
         }
 
-        if ($request->is_repeated == '1') {
+        $tidakBekerja = \App\Helpers\Kehadiran::apakahTidakBekerja($request->wfo_wfh);
+
+        if ($request->is_repeated == '1' || $tidakBekerja) {
+            // Sakit/Cuti/Izin: isian kuantitas/satuan disembunyikan form,
+            // tersimpan 1 hari. Kolom kuantitas NOT NULL di database,
+            // nilai kosong membuat insert gagal (error 1048).
             $kuantitas = 1;
-            $satuan = "Hari";
+            $satuan = $tidakBekerja ? 'hari' : 'Hari';
         } else {
-            $kuantitas = $request->kuantitas;
-            $satuan = $request->satuan;
+            // Kegiatan lain pun kuantitas kosong tidak boleh 500.
+            $kuantitas = ($request->kuantitas === null || $request->kuantitas === '') ? 1 : $request->kuantitas;
+            $satuan = trim((string) $request->satuan) !== '' ? $request->satuan : 'kegiatan';
         }
 
         $tglMulai = Carbon::createFromFormat('Y-m-d', $request->tgl);
         $tglendLoop = $request->tgl_akhir ? Carbon::createFromFormat('Y-m-d', $request->tgl_akhir) : $tglMulai;
 
         // Sakit/Cuti/Izin: nama kegiatan terisi otomatis dari statusnya.
-        $tidakBekerja = \App\Helpers\Kehadiran::apakahTidakBekerja($request->wfo_wfh);
         if ($tidakBekerja && ! trim((string) $request->kegiatan)) {
             $request->merge(['kegiatan' => $request->wfo_wfh]);
         }
@@ -1406,12 +1411,13 @@ class ActivitiesController extends Controller
         // ============================================================
         $tgl_selesai = $request->is_done == '1' ? date('Y-m-d') : null;
 
-        if ($request->is_repeated == '1') {
+        $tidakBekerjaUpdate = \App\Helpers\Kehadiran::apakahTidakBekerja($request->wfo_wfh);
+        if ($request->is_repeated == '1' || $tidakBekerjaUpdate) {
             $kuantitas = 1;
-            $satuan = 'Hari';
+            $satuan = $tidakBekerjaUpdate ? 'hari' : 'Hari';
         } else {
-            $kuantitas = $request->kuantitas;
-            $satuan = $request->satuan;
+            $kuantitas = ($request->kuantitas === null || $request->kuantitas === '') ? 1 : $request->kuantitas;
+            $satuan = trim((string) $request->satuan) !== '' ? $request->satuan : 'kegiatan';
         }
 
         // ============================================================

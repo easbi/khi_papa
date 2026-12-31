@@ -154,8 +154,10 @@ class ActivityController extends Controller
             'jenis_kegiatan' => $validated['jenis_kegiatan'],
             'kegiatan' => $validated['kegiatan'],
             'keterangan' => $validated['keterangan'] ?? null,
-            'satuan' => $validated['satuan'] ?? null,
-            'kuantitas' => $validated['kuantitas'] ?? null,
+            // Kolom kuantitas NOT NULL: kosong tidak boleh membuat insert
+            // gagal. Sakit/Cuti/Izin tersimpan 1 hari.
+            'satuan' => ! empty($validated['satuan']) ? $validated['satuan'] : ($tidakBekerja ? 'hari' : 'kegiatan'),
+            'kuantitas' => ($validated['kuantitas'] ?? null) !== null && $validated['kuantitas'] !== '' ? $validated['kuantitas'] : 1,
             'created_by' => $user->nip,
             'is_done' => $isDone ? 1 : 0,
             'tgl' => $validated['tgl'],
