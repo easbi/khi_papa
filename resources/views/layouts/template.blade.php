@@ -253,6 +253,9 @@
                                     <span>Tim Kerja</span>
                                 </a>
                             </li>
+                            {{-- Menu Proyek & Kegiatan Utama disembunyikan (2026-12-31): urusannya
+                                 kini lewat tampilan pohon Alokasi Tim. Halaman/route lama tetap
+                                 ada, hapus komentar ini untuk menampilkan lagi.
                             <li class="nav-item">
                                 <a class="nav-link {{ Request::is('project*') ? 'active' : '' }}"
                                     href="{{ url('/project') }}">
@@ -267,6 +270,7 @@
                                     <span>Kegiatan Utama</span>
                                 </a>
                             </li>
+                            --}}
                             <li class="nav-item">
                                 <a class="nav-link {{ Request::is('assigntim*') ? 'active' : '' }}"
                                     href="{{ url('/assigntim') }}">
