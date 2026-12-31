@@ -4,12 +4,36 @@ namespace App\Helpers;
 
 use DateTime;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DateHelper
 {
-    // Ambil data libur dari API
+    /**
+     * Ambil data libur satu bulan.
+     *
+     * Sumber utama tabel lokal `holidays` (dikelola admin di Pengaturan
+     * Admin, termasuk cuti bersama yang tidak ada di API). API lama
+     * dayoffapi hanya cadangan bila bulan itu belum ada isinya sama
+     * sekali di tabel lokal — API itu tidak memuat cuti bersama
+     * (mis. 24 Des 2026) dan pengambilan dari server bisa gagal,
+     * sehingga tanggal libur sempat dianggap belum isi saat rekap.
+     */
     protected static function getApiHolidays($bulan, $tahun)
     {
+        if (Schema::hasTable('holidays')) {
+            $lokal = DB::table('holidays')
+                ->whereMonth('tanggal', $bulan)
+                ->whereYear('tanggal', $tahun)
+                ->pluck('tanggal')
+                ->map(fn ($tanggal) => ['tanggal' => Carbon::parse($tanggal)->format('Y-m-d')])
+                ->all();
+
+            if (! empty($lokal)) {
+                return $lokal;
+            }
+        }
+
         $formattedMonth = str_pad($bulan, 2, '0', STR_PAD_LEFT);
         $apiUrl = "https://dayoffapi.vercel.app/api?month={$formattedMonth}&year={$tahun}";
 

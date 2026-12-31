@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Helpers\DateHelper;
 use App\Helpers\HariLibur;
 use App\Models\Holiday;
 use App\Models\User;
@@ -281,5 +282,58 @@ class HariLiburTest extends TestCase
         $row = DB::table('daily_activity')->first();
         $this->assertSame('Cuti', $row->kegiatan);
         $this->assertNull($row->tim_kerja_id);
+    }
+
+    public function test_rekap_tanggal_belum_isi_melewati_libur_akhir_pekan_dan_sakit(): void
+    {
+        // 24-25 Des 2026 libur/cuti bersama terdaftar di tabel lokal.
+        Holiday::create(['tanggal' => '2026-12-24', 'nama' => 'Cuti Bersama Kelahiran Yesus Kristus']);
+        Holiday::create(['tanggal' => '2026-12-25', 'nama' => 'Kelahiran Yesus Kristus']);
+        Carbon::setTestNow('2026-12-31');
+
+        $hariKerja = DateHelper::getWorkingDaysWithoutHolidaysUntilToday(12, 2026);
+
+        // Libur terdaftar dan akhir pekan tidak dianggap hari kerja.
+        $this->assertNotContains('2026-12-24', $hariKerja);
+        $this->assertNotContains('2026-12-25', $hariKerja);
+        $this->assertNotContains('2026-12-26', $hariKerja); // Sabtu
+        $this->assertNotContains('2026-12-27', $hariKerja); // Minggu
+        // Hari kerja kosong tetap masuk daftar.
+        $this->assertContains('2026-12-14', $hariKerja);
+
+        // Tanggal mencatat Sakit terhitung terisi, bukan belum isi.
+        DB::table('daily_activity')->insert([
+            'nip' => $this->employee->nip,
+            'kegiatan' => 'Sakit',
+            'wfo_wfh' => 'Sakit',
+            'jenis_kegiatan' => 'UTAMA',
+            'tgl' => '2026-12-14',
+        ]);
+        $terisi = DB::table('daily_activity')
+            ->where('nip', $this->employee->nip)
+            ->whereMonth('tgl', 12)->whereYear('tgl', 2026)
+            ->select(DB::raw('DATE(tgl) as date'))->pluck('date')->toArray();
+        $belumIsi = array_diff($hariKerja, $terisi);
+        $this->assertNotContains('2026-12-14', $belumIsi);
+        $this->assertNotContains('2026-12-24', $belumIsi);
+        $this->assertNotContains('2026-12-25', $belumIsi);
+    }
+
+    public function test_store_sakit_dengan_link_berhasil(): void
+    {
+        $this->actingAs($this->employee)
+            ->post(route('act.store'), [
+                'wfo_wfh' => 'Sakit',
+                'jenis_kegiatan' => 'UTAMA',
+                'kegiatan' => '',
+                'tgl' => '2027-01-04',
+                'link' => 'https://example.test/surat-sakit',
+            ])
+            ->assertRedirect(route('act.index'));
+
+        $row = DB::table('daily_activity')->first();
+        $this->assertSame('Sakit', $row->wfo_wfh);
+        $this->assertSame('https://example.test/surat-sakit', $row->link);
+        $this->assertNull($row->berkas);
     }
 }
