@@ -240,36 +240,38 @@
                             </a>
                         </li>
 
-                        <li class="nav-item" id="menu-parent">
-                            <a class="nav-link" href="#" id="toggle-menu">
-                                <i class="material-icons">expand_more</i>
+                        @php $timKerjaMenuOpen = Request::is('timkerja*', 'project*', 'kegiatanutama*', 'assigntim*'); @endphp
+                        <li class="nav-item{{ $timKerjaMenuOpen ? ' menu-is-opening menu-open' : '' }}" id="menu-parent">
+                            <a class="nav-link{{ $timKerjaMenuOpen ? ' active' : '' }}" href="#" id="toggle-menu"
+                                aria-expanded="{{ $timKerjaMenuOpen ? 'true' : 'false' }}">
+                                <i class="material-icons">{{ $timKerjaMenuOpen ? 'expand_less' : 'expand_more' }}</i>
                                 <span>Manajemen Tim Kerja</span>
                             </a>
                         </li>
-                        <ul id="submenu" class="nav-submenu">
+                        <ul id="submenu" class="nav-submenu" @if ($timKerjaMenuOpen) style="display: block;" @endif>
                             <li class="nav-item">
-                                <a class="nav-link {{ Request::is('assigntim') ? 'active' : '' }}"
+                                <a class="nav-link {{ Request::is('timkerja*') ? 'active' : '' }}"
                                     href="{{ url('/timkerja') }}">
                                     <i class="material-icons">assessment</i>
                                     <span>Tim Kerja</span>
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link {{ Request::is('assigntim') ? 'active' : '' }}"
+                                <a class="nav-link {{ Request::is('project*') ? 'active' : '' }}"
                                     href="{{ url('/project') }}">
                                     <i class="material-icons">assessment</i>
                                     <span>Proyek</span>
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link {{ Request::is('assigntim') ? 'active' : '' }}"
+                                <a class="nav-link {{ Request::is('kegiatanutama*') ? 'active' : '' }}"
                                     href="{{ url('/kegiatanutama') }}">
                                     <i class="material-icons">assessment</i>
                                     <span>Kegiatan Utama</span>
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link {{ Request::is('assigntim') ? 'active' : '' }}"
+                                <a class="nav-link {{ Request::is('assigntim*') ? 'active' : '' }}"
                                     href="{{ url('/assigntim') }}">
                                     <i class="material-icons">assessment</i>
                                     <span>Alokasi Tim</span>

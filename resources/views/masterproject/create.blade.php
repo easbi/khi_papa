@@ -5,7 +5,7 @@
 <div class="page-header row no-gutters py-4">
     <div class="col-12 col-sm-4 text-center text-sm-left mb-0">
         <span class="text-uppercase page-subtitle">KHI</span>
-        <h3 class="page-title">Entri Tim Kerja - Project {{ date('Y') }}</h3>
+        <h3 class="page-title">Entri Tim Kerja - Project {{ date('Y') }}/{{ date('Y') + 1 }}</h3>
     </div>
 </div>
 
@@ -37,7 +37,7 @@
                                     <select class="form-control" id="tim_kerja_id" name="tim_kerja_id" required>
                                         <option value="" selected disabled>Pilih</option>
                                         @foreach($timkerja as $item)
-                                            <option value="{{ $item->id }}">{{ $item->nama_tim_kerja }}</option>
+                                            <option value="{{ $item->id }}">{{ $item->nama_tim_kerja }} ({{ $item->tahun_kerja }})</option>
                                         @endforeach
                                     </select>
                                 </div>

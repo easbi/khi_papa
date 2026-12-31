@@ -50,10 +50,11 @@ class TimkerjaController extends Controller
      */
     public function store(Request $request)
     {
+        $tahunBerjalan = (int) date('Y');
         $request->validate([
             'nama_tim_kerja' => 'required|string|max:255',
             'nip_ketua_tim' => 'required',
-            'tahun_kerja' => 'required',
+            'tahun_kerja' => 'required|integer|in:' . $tahunBerjalan . ',' . ($tahunBerjalan + 1),
         ]);
 
         $result = Timkerja::create([
@@ -102,7 +103,7 @@ class TimkerjaController extends Controller
         $request->validate([
             'nama_tim_kerja' => 'required|string|max:255',
             'nip_ketua_tim' => 'required',
-            'tahun_kerja' => 'required',
+            'tahun_kerja' => 'required|integer|min:2023|max:' . ((int) date('Y') + 1),
         ]);
 
         $timkerja->update([

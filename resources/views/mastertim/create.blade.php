@@ -47,9 +47,16 @@
                                 </div>
                                 <div class="form-group">
                                     <label for="tahun_kerja">Tahun Kerja:</label>
-                                    <input type="number" class="form-control" name="tahun_kerja" value="{{ date('Y') }}" readonly required />
+                                    @php
+                                        $tahunBerjalan = (int) date('Y');
+                                        $tahunTerpilih = old('tahun_kerja', date('n') == 12 ? $tahunBerjalan + 1 : $tahunBerjalan);
+                                    @endphp
+                                    <select class="form-control" name="tahun_kerja" required>
+                                        <option value="{{ $tahunBerjalan }}" {{ $tahunTerpilih == $tahunBerjalan ? 'selected' : '' }}>{{ $tahunBerjalan }} (tahun berjalan)</option>
+                                        <option value="{{ $tahunBerjalan + 1 }}" {{ $tahunTerpilih == $tahunBerjalan + 1 ? 'selected' : '' }}>{{ $tahunBerjalan + 1 }} (tahun berikutnya)</option>
+                                    </select>
                                     <small class="form-text text-muted d-block mt-2">
-                                        <i class="fa fa-info-circle"></i> Data akan disimpan untuk tim kerja tahun berjalan ({{ date('Y') }})
+                                        <i class="fa fa-info-circle"></i> Pendaftaran tim kerja dibuka untuk tahun berjalan dan tahun berikutnya.
                                     </small>
                                 </div>
                                 <div class="form-group">

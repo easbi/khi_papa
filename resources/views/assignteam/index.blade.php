@@ -16,7 +16,7 @@
         <form method="GET" action="{{ route('assigntim.index') }}" class="form-inline">
             <div class="input-group">
                 <select name="tahun" class="form-control form-control-sm">
-                    @for($y = $currentYear - 5; $y <= $currentYear; $y++)
+                    @for($y = $currentYear - 5; $y <= $currentYear + 1; $y++)
                         <option value="{{ $y }}" {{ request('tahun', $currentYear) == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endfor
                 </select>

@@ -58,9 +58,9 @@ class AssigntimController extends Controller
     {
         $currentYear = date('Y');
         if (Auth::user()->id == 1) {
-            $timkerja=  DB::table('master_tim_kerja')->where('tahun_kerja', $currentYear)->select('id', 'nama_tim_kerja')->get();
+            $timkerja=  DB::table('master_tim_kerja')->whereIn('tahun_kerja', [$currentYear, $currentYear + 1])->select('id', 'nama_tim_kerja', 'tahun_kerja')->orderBy('tahun_kerja')->get();
         } else {
-            $timkerja=  DB::table('master_tim_kerja')->where('master_tim_kerja.nip_ketua_tim','=', Auth::user()->nip)->where('tahun_kerja', $currentYear)->select('id', 'nama_tim_kerja')->get();
+            $timkerja=  DB::table('master_tim_kerja')->where('master_tim_kerja.nip_ketua_tim','=', Auth::user()->nip)->whereIn('tahun_kerja', [$currentYear, $currentYear + 1])->select('id', 'nama_tim_kerja', 'tahun_kerja')->orderBy('tahun_kerja')->get();
         }
         $candidate=  DB::table('users')->select('nip', 'fullname')->whereNotIn('id', [2, 14])->get();
         return view('assignteam.create', compact('timkerja', 'candidate'));
@@ -74,7 +74,7 @@ class AssigntimController extends Controller
         $projects = DB::table('master_project')
             ->join('master_tim_kerja', 'master_tim_kerja.id', '=', 'master_project.tim_kerja_id')
             ->where('master_project.tim_kerja_id', $request->tim_kerja_id)
-            ->where('master_tim_kerja.tahun_kerja', $currentYear)
+            ->whereIn('master_tim_kerja.tahun_kerja', [$currentYear, $currentYear + 1])
             ->pluck('nama_project', 'master_project.id');
 
         return response()->json($projects);
@@ -89,7 +89,7 @@ class AssigntimController extends Controller
             ->join('master_project', 'master_project.id', '=', 'master_kegiatan_utama.project_id')
             ->join('master_tim_kerja', 'master_tim_kerja.id', '=', 'master_project.tim_kerja_id')
             ->where('master_kegiatan_utama.project_id', $request->project_id)
-            ->where('master_tim_kerja.tahun_kerja', $currentYear)
+            ->whereIn('master_tim_kerja.tahun_kerja', [$currentYear, $currentYear + 1])
             ->pluck('nama_kegiatan_utama', 'master_kegiatan_utama.id');
 
         return response()->json($kegiatanutama);

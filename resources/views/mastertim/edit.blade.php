@@ -50,7 +50,7 @@
                                 </div>
                                 <div class="form-group">
                                     <label for="tahun_kerja">Tahun</label>
-                                     <input type="text" class="form-control" name="tahun_kerja" min="2023" max="2027" value="{{$timkerja->tahun_kerja}}" required/>
+                                     <input type="number" class="form-control" name="tahun_kerja" min="2023" max="{{ date('Y') + 1 }}" value="{{$timkerja->tahun_kerja}}" required/>
                                 </div>
                                 <br>
 								<div class="form-group">

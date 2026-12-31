@@ -42,9 +42,9 @@ class ProjectController extends Controller
     {
         $currentYear = date('Y');
         if (Auth::user()->id == 1) {
-            $timkerja=  DB::table('master_tim_kerja')->where('tahun_kerja', $currentYear)->select('id', 'nama_tim_kerja')->get();
+            $timkerja=  DB::table('master_tim_kerja')->whereIn('tahun_kerja', [$currentYear, $currentYear + 1])->select('id', 'nama_tim_kerja', 'tahun_kerja')->orderBy('tahun_kerja')->get();
         } else {
-            $timkerja=  DB::table('master_tim_kerja')->where('master_tim_kerja.nip_ketua_tim','=', Auth::user()->nip)->where('tahun_kerja', $currentYear)->select('id', 'nama_tim_kerja')->get();
+            $timkerja=  DB::table('master_tim_kerja')->where('master_tim_kerja.nip_ketua_tim','=', Auth::user()->nip)->whereIn('tahun_kerja', [$currentYear, $currentYear + 1])->select('id', 'nama_tim_kerja', 'tahun_kerja')->orderBy('tahun_kerja')->get();
         }
         return view('masterproject.create', compact('timkerja'));
     }
