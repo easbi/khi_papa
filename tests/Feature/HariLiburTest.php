@@ -359,16 +359,16 @@ class HariLiburTest extends TestCase
 
         Carbon::setTestNow('2027-01-05 14:00:00');
         $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
-        // Januari: laporan bulanan Desember + laporan tahunan 2026.
-        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 2);
+        // Januari: hanya laporan bulanan Desember, tanpa laporan tahunan.
+        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 1);
 
         // Hari berikutnya tidak dobel.
         Carbon::setTestNow('2027-01-06 14:00:00');
         $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
-        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 2);
+        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 1);
     }
 
-    public function test_isi_pesan_laporan_bulanan_dan_tahunan_pimpinan(): void
+    public function test_isi_pesan_laporan_bulanan_pimpinan(): void
     {
         Queue::fake();
         User::forceCreate([
@@ -398,19 +398,14 @@ class HariLiburTest extends TestCase
             return true;
         });
 
-        $this->assertCount(2, $pesan);
-        // Bulanan dulu, tahunan sesudahnya.
+        $this->assertCount(1, $pesan);
         $this->assertStringContainsString("Assalamu'alaikum", $pesan[0]);
         $this->assertStringContainsString('Selamat siang, Bapak Kepala.', $pesan[0]);
         $this->assertStringContainsString('Desember 2026', $pesan[0]);
         $this->assertStringContainsString('bulan sebelumnya', $pesan[0]);
         $this->assertStringContainsString('perlu pendampingan', $pesan[0]);
         $this->assertStringNotContainsString('🚨', $pesan[0]);
-        $this->assertStringContainsString('laporan tahunan', $pesan[1]);
-        $this->assertStringContainsString('2026', $pesan[1]);
-        $this->assertStringContainsString('Triwulan 1:', $pesan[1]);
-        $this->assertStringContainsString('Triwulan 4:', $pesan[1]);
-        $this->assertStringContainsString('Pegawai paling rajin:', $pesan[1]);
-        $this->assertStringContainsString('https://sipalink.id/khi/act/monitoring', $pesan[1]);
+        $this->assertStringNotContainsString('laporan tahunan', $pesan[0]);
+        $this->assertStringContainsString('https://sipalink.id/khi/act/monitoring', $pesan[0]);
     }
 }

@@ -91,17 +91,6 @@ class SendNotifLeaderMonthlyReport extends Command
 
         dispatch(new SendMonthlyNotiftoLeaderJob($details));
 
-        // Awal Januari: laporan tahunan tahun lalu sebagai pesan
-        // terpisah di hari kirim yang sama, sesudah laporan bulanan
-        // Desember, supaya jelas dan tidak dobel.
-        if ($hariKirim->month === 1) {
-            $tahunLalu = $hariKirim->copy()->subYear();
-            dispatch(new SendMonthlyNotiftoLeaderJob([
-                'message' => $this->pesanTahunan($tahunLalu->year),
-                'no_hp' => $supervisorPhone,
-            ]));
-            $this->info('Annual KHI report queued successfully');
-        }
 
         $this->info('Monthly KHI report queued successfully');
         return Command::SUCCESS;
@@ -119,7 +108,6 @@ class SendNotifLeaderMonthlyReport extends Command
         $rajin = 0;
         $kurang = 0;
         $kurangRajin = [];
-        $semua = [];
         $totalPersentase = 0;
 
         // Pakai hari kerja yang sudah dihitung
@@ -136,10 +124,6 @@ class SendNotifLeaderMonthlyReport extends Command
 
             $persentase = $actualWorkingDays > 0 ? round(($inputDays / $actualWorkingDays) * 100, 1) : 0;
             $totalPersentase += $persentase;
-            $semua[] = [
-                'nama' => $employee->fullname ?? $employee->name ?? $employee->nip,
-                'persentase' => $persentase,
-            ];
 
             if ($persentase >= 80) {
                 $rajin++;
@@ -155,10 +139,6 @@ class SendNotifLeaderMonthlyReport extends Command
             }
         }
 
-        usort($semua, function($a, $b) {
-            return $b['persentase'] <=> $a['persentase'];
-        });
-
         // Urutkan yang kurang rajin berdasarkan persentase terendah
         usort($kurangRajin, function($a, $b) {
             return $a['persentase'] <=> $b['persentase'];
@@ -171,111 +151,11 @@ class SendNotifLeaderMonthlyReport extends Command
             'rajin' => $rajin,
             'kurang' => $kurang,
             'kurang_rajin' => $kurangRajin,
-            'semua' => $semua,
             'rata_rata' => $rataRata,
             'actual_working_days' => $actualWorkingDays
         ];
     }
 
-
-    private function getWorkingDaysRange($start, $end)
-    {
-        $cursor = Carbon::parse($start);
-        $akhir = Carbon::parse($end);
-        $workingDays = 0;
-        while ($cursor->lte($akhir)) {
-            if (! \App\Helpers\HariLibur::apakahLibur($cursor)) {
-                $workingDays++;
-            }
-            $cursor->addDay();
-        }
-        return $workingDays;
-    }
-
-    private function getKHIStatsRange($startDate, $endDate, $workingDays)
-    {
-        $employees = User::whereNotIn('id', [2, 12, 26, 28, 29, 30])->get();
-        $totalEmployees = $employees->count();
-        $rajin = 0; $kurang = 0; $kurangRajin = []; $semua = []; $totalPersentase = 0;
-        foreach ($employees as $employee) {
-            $inputDays = DB::table('daily_activity')
-                ->where('nip', $employee->nip)
-                ->whereBetween('tgl', [$startDate, $endDate])
-                ->distinct()
-                ->count(DB::raw('DATE(tgl)'));
-            $persentase = $workingDays > 0 ? round(($inputDays / $workingDays) * 100, 1) : 0;
-            $totalPersentase += $persentase;
-            $nama = $employee->fullname ?? $employee->name ?? $employee->nip;
-            $semua[] = ['nama' => $nama, 'persentase' => $persentase];
-            if ($persentase >= 80) { $rajin++; } else {
-                $kurang++;
-                $kurangRajin[] = ['nama' => $nama, 'persentase' => $persentase];
-            }
-        }
-        usort($semua, function($a, $b) { return $b['persentase'] <=> $a['persentase']; });
-        usort($kurangRajin, function($a, $b) { return $a['persentase'] <=> $b['persentase']; });
-        return [
-            'total_employees' => $totalEmployees,
-            'rajin' => $rajin,
-            'kurang' => $kurang,
-            'kurang_rajin' => $kurangRajin,
-            'semua' => $semua,
-            'rata_rata' => $totalEmployees > 0 ? round($totalPersentase / $totalEmployees, 1) : 0,
-            'actual_working_days' => $workingDays,
-        ];
-    }
-
-    private function pesanTahunan($tahun)
-    {
-        $start = "{$tahun}-01-01";
-        $end = "{$tahun}-12-31";
-        $stats = $this->getKHIStatsRange($start, $end, $this->getWorkingDaysRange($start, $end));
-
-        $tren = [];
-        for ($q = 1; $q <= 4; $q++) {
-            $awal = Carbon::create($tahun, ($q - 1) * 3 + 1, 1);
-            $akhir = $awal->copy()->addMonths(2)->endOfMonth();
-            $qStats = $this->getKHIStatsRange(
-                $awal->format('Y-m-d'),
-                $akhir->format('Y-m-d'),
-                $this->getWorkingDaysRange($awal->format('Y-m-d'), $akhir->format('Y-m-d'))
-            );
-            $tren[] = "Triwulan {$q}: {$qStats['rata_rata']}%";
-        }
-
-        $teratas = array_slice($stats['semua'], 0, 3);
-        $namaTeratas = collect($teratas)
-            ->map(function($p) { return "{$p['nama']} ({$p['persentase']}%)"; })
-            ->implode(', ');
-
-        $message = "Assalamu'alaikum warahmatullahi wabarakatuh.\n"
-            . "Selamat siang, Bapak Kepala.\n\n"
-            . "Mohon izin menyampaikan laporan tahunan monitoring pengisian KHI periode *{$tahun}*.\n\n"
-            . "Total hari kerja: {$stats['actual_working_days']} hari\n"
-            . "Total pegawai: {$stats['total_employees']} orang\n"
-            . "Mengisi minimal 80%: {$stats['rajin']} orang\n"
-            . "Di bawah 80%: {$stats['kurang']} orang\n"
-            . "Rata-rata keaktifan setahun: *{$stats['rata_rata']}%*\n\n"
-            . "*Tren rata-rata per triwulan:*\n"
-            . implode("\n", $tren) . "\n\n"
-            . "*Pegawai paling rajin:* {$namaTeratas}\n\n";
-
-        if (!empty($stats['kurang_rajin'])) {
-            $message .= "*Pegawai yang perlu pendampingan:*\n";
-            foreach ($stats['kurang_rajin'] as $pegawai) {
-                $message .= "• {$pegawai['nama']} — {$pegawai['persentase']}%\n";
-            }
-            $message .= "\n";
-        } else {
-            $message .= "Seluruh pegawai mencapai minimal 80% pengisian sepanjang tahun ini.\n\n";
-        }
-
-        $message .= "Monitoring lengkap: https://sipalink.id/khi/act/monitoring\n\n"
-            . "Demikian kami sampaikan, terima kasih.\n"
-            . "— Sistem KHI BPS Kota Padang Panjang";
-
-        return $message;
-    }
 
     private function getWorkingDays($month)
     {
