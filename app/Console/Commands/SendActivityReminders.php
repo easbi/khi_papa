@@ -49,6 +49,7 @@ class SendActivityReminders extends Command
             ->get();
 
 
+        $terkirim = 0;
         foreach ($reminders as $activity) {
             $user = User::where('nip', $activity->nip)->first();
             if (!$user || !$user->no_hp)
@@ -73,8 +74,12 @@ class SendActivityReminders extends Command
                 'no_hp' => $user->no_hp,
             ];
 
-            // jeda 10 detik sebelum dispatch job berikutnya
-            sleep(10);
+            // Pacing anti-blokir WhatsApp: jeda 30 detik antar pesan,
+            // pesan pertama langsung.
+            if ($terkirim > 0) {
+                sleep(30);
+            }
+            $terkirim++;
 
             dispatch(new SendReminderActivityJob($details));
         }

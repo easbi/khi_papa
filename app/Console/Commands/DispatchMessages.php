@@ -246,6 +246,7 @@ class DispatchMessages extends Command
         $index = $today->day % count($stories);
         $story = $stories[$index];
 
+        $terkirim = 0;
         foreach ($users as $user) {
             $todayActivity = Activity::where('nip', $user->nip)
                 ->whereDate('tgl', $today)
@@ -280,8 +281,13 @@ class DispatchMessages extends Command
                 // eksekusi langsung job (sync)
                 $job = new DailyReminder($details);
 
-                // kalau mau ada jeda antar user, pakai sleep
-                sleep(10);
+                // Pacing anti-blokir WhatsApp: jeda 30 detik antar
+                // pesan (pesan pertama langsung). 26 pegawai selesai
+                // sekitar 12,5 menit, tetap sebelum jam pulang.
+                if ($terkirim > 0) {
+                    sleep(30);
+                }
+                $terkirim++;
 
                 // langsung jalankan handle()
                 $job->handle();

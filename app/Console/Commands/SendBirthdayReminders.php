@@ -31,6 +31,7 @@ class SendBirthdayReminders extends Command
     public function handle()
     {
         $users = User::get();
+        $terkirim = 0;
         foreach ($users as $user) {
             // Ekstrak tahun, bulan, dan tanggal dari NIP
             $tahunUlangTahun = substr($user->nip, 0, 4);
@@ -50,6 +51,13 @@ class SendBirthdayReminders extends Command
                         'message' => 'Selamat Ulang Tahun, *' . $user->fullname . '*! Kami berharap di usia mu yang ke-' . $usia . ' tahun hari ini sangat spesial untukmu. Jangan lupa untuk tetap semangat dan sehat selalu!',
                         'no_hp' => $user->no_hp
                     ];
+
+                    // Pacing anti-blokir: jeda 30 detik antar pesan
+                    // bila lebih dari satu pegawai berulang tahun.
+                    if ($terkirim > 0) {
+                        sleep(30);
+                    }
+                    $terkirim++;
 
                     $birthdayQueue = new SendBirthdayReminderJob($details);
 

@@ -46,6 +46,14 @@ class Kernel extends ConsoleKernel
             ->dailyAt('15:42')
             ->appendOutputTo(storage_path('logs/dispatch-messages.log'));
 
+        // Worker antrean: memproses job WA ber-delay (penugasan
+        // ketua tim jeda 20 detik antar anggota). Tanpa ini delay
+        // tidak bekerja. Berhenti sendiri bila antrean kosong.
+        $schedule->command('queue:work --stop-when-empty --tries=3 --no-interaction')
+            ->everyMinute()
+            ->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/queue-work.log'));
+
         // Kirim activity reminder setiap 10 menit
         $schedule->command('send-activity-reminders --no-interaction')
             ->everyTenMinutes()

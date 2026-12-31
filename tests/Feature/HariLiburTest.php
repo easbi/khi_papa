@@ -408,4 +408,24 @@ class HariLiburTest extends TestCase
         $this->assertStringNotContainsString('laporan tahunan', $pesan[0]);
         $this->assertStringContainsString('https://sipalink.id/khi/act/monitoring', $pesan[0]);
     }
+
+    public function test_pacing_wa_dan_worker_antrean_terpasang(): void
+    {
+        // Jeda 30 detik antar pesan pengingat belum isi, reminder
+        // kegiatan, dan ulang tahun (pesan pertama langsung).
+        foreach (['DispatchMessages', 'SendActivityReminders', 'SendBirthdayReminders'] as $command) {
+            $isi = file_get_contents(app_path("Console/Commands/{$command}.php"));
+            $this->assertStringContainsString('sleep(30)', $isi, $command);
+            $this->assertStringNotContainsString('sleep(10)', $isi, $command);
+        }
+
+        // Worker antrean terjadwal tiap menit supaya delay job
+        // penugasan (20 detik antar anggota) benar-benar bekerja.
+        $kernel = file_get_contents(app_path('Console/Kernel.php'));
+        $this->assertStringContainsString('queue:work --stop-when-empty', $kernel);
+
+        // Migrasi tabel jobs untuk antrean database berjalan.
+        (require database_path('migrations/2026_12_31_000005_create_jobs_table.php'))->up();
+        $this->assertTrue(Schema::hasTable('jobs'));
+    }
 }
