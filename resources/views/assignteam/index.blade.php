@@ -9,27 +9,58 @@
 </div>
 
 <style>
-    .alokasi-kartu { border: 1px solid #e1e5eb; border-radius: 12px; background: #fff; margin-bottom: 12px; }
-    .alokasi-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 14px 16px; cursor: pointer; flex-wrap: wrap; }
-    .alokasi-judul { font-weight: 700; font-size: 15px; }
-    .alokasi-sub { color: #868e96; font-size: 12px; margin-top: 2px; }
-    .alokasi-isi { padding: 0 16px 14px; }
-    .alokasi-proyek { border-left: 3px solid #17c671; padding: 2px 0 2px 12px; margin: 12px 0; }
-    .alokasi-baris { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .alokasi-proyek-nama { font-weight: 600; }
-    .alokasi-kegiatan-nama { font-size: 14px; margin: 10px 0 4px; }
-    .alokasi-aksi { font-size: 12px; white-space: nowrap; }
-    .alokasi-aksi button, .alokasi-aksi a { background: none; border: none; padding: 0 2px; color: #007bff; cursor: pointer; font-size: 12px; }
-    .alokasi-aksi .bahaya { color: #c4183c; }
-    .alokasi-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .alokasi-chip { display: inline-flex; align-items: center; gap: 4px; background: #f5f6f8; border: 1px solid #e1e5eb; border-radius: 999px; padding: 3px 6px 3px 10px; font-size: 12px; }
-    .alokasi-chip form { display: inline; margin: 0; }
-    .alokasi-chip button { background: none; border: none; color: #868e96; cursor: pointer; padding: 0 4px; font-size: 12px; }
-    .alokasi-tambah { display: inline-block; border: 1px dashed #c3cad4; border-radius: 999px; padding: 3px 12px; font-size: 12px; color: #007bff; background: none; cursor: pointer; margin-top: 8px; }
-    .alokasi-form { border: 1px solid #e1e5eb; border-radius: 10px; padding: 10px; margin-top: 8px; background: #fbfcfd; }
-    .alokasi-form .form-control { max-width: 420px; }
-    .alokasi-tahun { font-size: 11px; border: 1px solid #e1e5eb; border-radius: 999px; padding: 2px 8px; color: #868e96; white-space: nowrap; }
+    .pohon-kartu { border: 1px solid #e1e5eb; border-radius: 12px; background: #fff; margin-bottom: 12px; }
+    .pohon-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 14px 16px; cursor: pointer; }
+    .pohon-judul { font-weight: 700; font-size: 15px; }
+    .pohon-sub { color: #868e96; font-size: 12px; margin-top: 2px; }
+    .pohon-isi { padding: 0 16px 10px; }
+    .pohon-proyek { border-top: 1px solid #eef0f3; }
+    .pohon-proyek-kepala { display: flex; align-items: center; gap: 8px; padding: 10px 2px; cursor: pointer; }
+    .pohon-proyek-nama { font-weight: 600; font-size: 14px; }
+    .pohon-hitung { color: #868e96; font-size: 12px; white-space: nowrap; }
+    .pohon-panah { color: #868e96; font-size: 12px; width: 14px; text-align: center; flex: none; }
+    .pohon-cabang { margin-left: 7px; border-left: 2px solid #dfe4ea; padding-left: 16px; }
+    .pohon-kegiatan { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 2px; cursor: pointer; border-radius: 8px; }
+    .pohon-kegiatan:hover { background: #f7f9fb; }
+    .pohon-kegiatan::before { content: ''; position: absolute; left: -16px; top: 50%; width: 12px; border-top: 2px solid #dfe4ea; }
+    .pohon-kegiatan-nama { font-size: 14px; flex: 1; min-width: 0; }
+    .pohon-ringkas { color: #5a6169; font-size: 12px; white-space: nowrap; }
+    .pohon-label-kosong { background: #fff3e0; color: #b35c00; border: 1px solid #ffcc80; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .pohon-titik { background: none; border: none; color: #868e96; cursor: pointer; font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 8px; flex: none; }
+    .pohon-titik:hover { background: #eef0f3; color: #3d5170; }
+    .pohon-tahun { font-size: 11px; border: 1px solid #e1e5eb; border-radius: 999px; padding: 2px 8px; color: #868e96; white-space: nowrap; }
+    .pohon-saring-aktif { background: #fff3e0 !important; border-color: #ffcc80 !important; color: #b35c00 !important; font-weight: 600; }
+    /* Panel kelola */
+    .panel-latar { display: none; position: fixed; inset: 0; background: rgba(30, 41, 59, .45); z-index: 1040; }
+    .panel-kelola { display: none; position: fixed; z-index: 1050; background: #fff; overflow-y: auto;
+        top: 0; right: 0; height: 100%; width: min(420px, 100vw); box-shadow: -4px 0 24px rgba(0,0,0,.18); padding: 18px; }
+    .panel-kelola h5 { font-size: 16px; font-weight: 700; margin: 0 32px 2px 0; }
+    .panel-sub { color: #868e96; font-size: 12px; margin-bottom: 14px; }
+    .panel-tutup { position: absolute; top: 12px; right: 12px; background: none; border: none; font-size: 20px; color: #868e96; cursor: pointer; }
+    .panel-bagian { border-top: 1px solid #eef0f3; padding: 14px 0; }
+    .panel-bagian h6 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #868e96; margin-bottom: 10px; }
+    .panel-chip { display: inline-flex; align-items: center; gap: 4px; background: #f5f6f8; border: 1px solid #e1e5eb; border-radius: 999px; padding: 3px 6px 3px 10px; font-size: 12px; margin: 0 4px 6px 0; }
+    .panel-chip form { display: inline; margin: 0; }
+    .panel-chip button { background: none; border: none; color: #868e96; cursor: pointer; padding: 0 4px; font-size: 12px; }
+    .panel-bahaya { color: #c4183c; }
+    @media (max-width: 767px) {
+        .panel-kelola { top: auto; bottom: 0; left: 0; right: 0; width: 100vw; height: auto; max-height: 88vh;
+            border-radius: 16px 16px 0 0; box-shadow: 0 -4px 24px rgba(0,0,0,.2); }
+        .pohon-ringkas { white-space: normal; text-align: right; }
+    }
 </style>
+
+@php
+    $jumlahPegawai = $candidate->count();
+    $totalKosong = 0;
+    foreach ($tims as $timHitung) {
+        foreach ($timHitung->projects as $proyekHitung) {
+            foreach ($proyekHitung->kegiatan as $kegiatanHitung) {
+                if ($kegiatanHitung->anggota->isEmpty()) $totalKosong++;
+            }
+        }
+    }
+@endphp
 
 <div class="row mb-3 align-items-center">
     <div class="col-12 col-md-7 mb-2 mb-md-0">
@@ -46,8 +77,13 @@
                     <a href="{{ route('assigntim.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
                 </div>
             </div>
-            <input type="search" id="alokasi-cari" class="form-control form-control-sm mb-1" style="min-width:220px"
+            <input type="search" id="pohon-cari" class="form-control form-control-sm mb-1 mr-2" style="min-width:220px"
                    placeholder="Cari tim, proyek, kegiatan, atau nama anggota…">
+            @if ($totalKosong > 0)
+            <button type="button" id="pohon-saring-kosong" class="btn btn-outline-secondary btn-sm mb-1">
+                Belum ada anggota: {{ $totalKosong }}
+            </button>
+            @endif
         </form>
     </div>
     <div class="col-12 col-md-5 text-md-right">
@@ -72,134 +108,84 @@
 @forelse ($tims as $tim)
 @php
     $bukaAwal = Auth::user()->nip == $tim->nip_ketua_tim || (Auth::user()->id == 1 && $loop->first);
+    $kosongTim = 0;
+    foreach ($tim->projects as $p) { foreach ($p->kegiatan as $k) { if ($k->anggota->isEmpty()) $kosongTim++; } }
 @endphp
-<div class="alokasi-kartu" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
-    <div class="alokasi-kepala" data-toggle-kartu>
-        <div>
-            <div class="alokasi-judul">{{ $tim->nama_tim_kerja }}</div>
-            <div class="alokasi-sub">Ketua: {{ $tim->nama_ketua_tim ?? '-' }} · {{ $tim->projects->count() }} proyek · {{ $tim->jumlahKegiatan }} kegiatan utama · {{ $tim->jumlahAnggota }} anggota</div>
+<div class="pohon-kartu" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
+    <div class="pohon-kepala" data-toggle-kartu>
+        <div style="flex:1;min-width:0">
+            <div class="pohon-judul">{{ $tim->nama_tim_kerja }}</div>
+            <div class="pohon-sub">Ketua: {{ $tim->nama_ketua_tim ?? '-' }} · {{ $tim->projects->count() }} proyek · {{ $tim->jumlahKegiatan }} kegiatan utama · {{ $tim->jumlahAnggota }} orang</div>
         </div>
-        <span class="alokasi-tahun">{{ $tim->tahun_kerja }} <span data-panah>{{ $bukaAwal ? '▾' : '▸' }}</span></span>
-    </div>
-    <div class="alokasi-isi" @if(!$bukaAwal) style="display:none" @endif>
-        @if ($tim->bolehUbah)
-        <div class="alokasi-aksi mb-1">
-            <button type="button" data-toggle-form="ubah-tim-{{ $tim->id }}">Ubah nama tim</button>
-        </div>
-        <form id="ubah-tim-{{ $tim->id }}" class="alokasi-form" style="display:none" method="POST"
-              action="{{ route('assigntim.kelompok.tim.update', $tim->id) }}">
-            @csrf @method('PATCH')
-            <input type="text" name="nama_tim_kerja" class="form-control form-control-sm mb-2" value="{{ $tim->nama_tim_kerja }}" required maxlength="255">
-            <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-toggle-form="ubah-tim-{{ $tim->id }}">Batal</button>
-        </form>
+        @if ($kosongTim > 0)
+        <span class="pohon-label-kosong">{{ $kosongTim }} belum ada anggota</span>
         @endif
-
+        <span class="pohon-tahun">{{ $tim->tahun_kerja }} <span data-panah>{{ $bukaAwal ? '▾' : '▸' }}</span></span>
+        @if ($tim->bolehUbah)
+        <button type="button" class="pohon-titik" data-buka-panel="panel-tim-{{ $tim->id }}" title="Kelola tim" aria-label="Kelola tim">⋮</button>
+        @endif
+    </div>
+    <div class="pohon-isi" @if(!$bukaAwal) style="display:none" @endif>
         @foreach ($tim->projects as $project)
-        <div class="alokasi-proyek" data-cari="{{ strtolower($project->nama_project) }}">
-            <div class="alokasi-baris">
-                <div class="alokasi-proyek-nama">{{ $project->nama_project }}</div>
+        @php
+            $orangProyek = [];
+            $kosongProyek = 0;
+            foreach ($project->kegiatan as $k) {
+                if ($k->anggota->isEmpty()) $kosongProyek++;
+                foreach ($k->anggota as $a) { $orangProyek[$a->anggota_nip] = true; }
+            }
+        @endphp
+        <div class="pohon-proyek" data-cari="{{ strtolower($project->nama_project) }}">
+            <div class="pohon-proyek-kepala" data-toggle-proyek>
+                <span class="pohon-panah" data-panah-proyek>▸</span>
+                <span class="pohon-proyek-nama">{{ $project->nama_project }}</span>
+                <span class="pohon-hitung">{{ $project->kegiatan->count() }} kegiatan · {{ count($orangProyek) }} orang</span>
+                @if ($kosongProyek > 0)
+                <span class="pohon-label-kosong">Belum ada anggota: {{ $kosongProyek }}</span>
+                @endif
+                <span style="flex:1"></span>
                 @if ($tim->bolehUbah)
-                <span class="alokasi-aksi">
-                    <button type="button" data-toggle-form="ubah-proyek-{{ $project->id }}">Ubah</button>
-                    <form method="POST" action="{{ route('assigntim.kelompok.proyek.destroy', $project->id) }}" style="display:inline"
-                          onsubmit="return confirm('Hapus proyek {{ addslashes($project->nama_project) }}? {{ $project->kegiatan->count() }} kegiatan utama dan {{ $project->kegiatan->sum(fn($k) => $k->anggota->count()) }} alokasi anggota di bawahnya ikut terhapus.')">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="bahaya">Hapus</button>
-                    </form>
-                </span>
+                <button type="button" class="pohon-titik" data-buka-panel="panel-proyek-{{ $project->id }}" title="Kelola proyek" aria-label="Kelola proyek">⋮</button>
                 @endif
             </div>
-            @if ($tim->bolehUbah)
-            <form id="ubah-proyek-{{ $project->id }}" class="alokasi-form" style="display:none" method="POST"
-                  action="{{ route('assigntim.kelompok.proyek.update', $project->id) }}">
-                @csrf @method('PATCH')
-                <input type="text" name="nama_project" class="form-control form-control-sm mb-2" value="{{ $project->nama_project }}" required maxlength="255">
-                <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
-                <button class="btn btn-outline-secondary btn-sm" type="button" data-toggle-form="ubah-proyek-{{ $project->id }}">Batal</button>
-            </form>
-            @endif
-
-            @foreach ($project->kegiatan as $kegiatan)
-            <div data-cari="{{ strtolower($kegiatan->nama_kegiatan_utama . ' ' . $kegiatan->anggota->pluck('nama_anggota_tim')->implode(' ')) }}">
-                <div class="alokasi-baris">
-                    <div class="alokasi-kegiatan-nama">{{ $kegiatan->nama_kegiatan_utama }}</div>
-                    @if ($tim->bolehUbah)
-                    <span class="alokasi-aksi">
-                        <button type="button" data-toggle-form="ubah-kegiatan-{{ $kegiatan->id }}">Ubah</button>
-                        <form method="POST" action="{{ route('assigntim.kelompok.kegiatan.destroy', $kegiatan->id) }}" style="display:inline"
-                              onsubmit="return confirm('Hapus kegiatan utama {{ addslashes($kegiatan->nama_kegiatan_utama) }}? {{ $kegiatan->anggota->count() }} alokasi anggota di bawahnya ikut terhapus.')">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="bahaya">Hapus</button>
-                        </form>
-                    </span>
-                    @endif
-                </div>
-                @if ($tim->bolehUbah)
-                <form id="ubah-kegiatan-{{ $kegiatan->id }}" class="alokasi-form" style="display:none" method="POST"
-                      action="{{ route('assigntim.kelompok.kegiatan.update', $kegiatan->id) }}">
-                    @csrf @method('PATCH')
-                    <input type="text" name="nama_kegiatan_utama" class="form-control form-control-sm mb-2" value="{{ $kegiatan->nama_kegiatan_utama }}" required maxlength="255">
-                    <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
-                    <button class="btn btn-outline-secondary btn-sm" type="button" data-toggle-form="ubah-kegiatan-{{ $kegiatan->id }}">Batal</button>
-                </form>
-                @endif
-                <div class="alokasi-chips">
-                    @foreach ($kegiatan->anggota as $anggota)
-                    <span class="alokasi-chip">{{ $anggota->nama_anggota_tim ?? $anggota->anggota_nip }}
-                        @if ($tim->bolehUbah)
-                        <form method="POST" action="{{ route('assigntim.destroy', $anggota->id) }}"
-                              onsubmit="return confirm('Hapus {{ addslashes($anggota->nama_anggota_tim ?? $anggota->anggota_nip) }} dari kegiatan ini?')">
-                            @csrf @method('DELETE')
-                            <button type="submit" title="Hapus anggota" aria-label="Hapus anggota">✕</button>
-                        </form>
-                        @endif
-                    </span>
-                    @endforeach
+            <div class="pohon-cabang" style="display:none">
+                @foreach ($project->kegiatan as $kegiatan)
+                @php
+                    $namaAnggota = $kegiatan->anggota->map(fn($a) => $a->nama_anggota_tim ?? $a->anggota_nip);
+                    if ($kegiatan->anggota->isEmpty()) {
+                        $ringkas = '';
+                    } elseif ($jumlahPegawai > 0 && $kegiatan->anggota->count() >= $jumlahPegawai) {
+                        $ringkas = 'Semua pegawai (' . $kegiatan->anggota->count() . ')';
+                    } else {
+                        $depan = $namaAnggota->map(fn($n) => explode(' ', trim($n))[0]);
+                        $tampil = $namaAnggota->take(3)->values()->map(function ($n, $i) use ($depan) {
+                            return $depan->filter(fn($d) => $d === $depan[$i])->count() > 1 ? $n : $depan[$i];
+                        });
+                        $ringkas = $tampil->implode(', ')
+                            . ($kegiatan->anggota->count() > 3 ? ', +' . ($kegiatan->anggota->count() - 3) : '');
+                    }
+                @endphp
+                <div class="pohon-kegiatan" data-kosong="{{ $kegiatan->anggota->isEmpty() ? '1' : '0' }}"
+                     data-buka-panel="panel-kegiatan-{{ $kegiatan->id }}"
+                     data-cari="{{ strtolower($kegiatan->nama_kegiatan_utama . ' ' . $namaAnggota->implode(' ')) }}">
+                    <span class="pohon-kegiatan-nama">{{ $kegiatan->nama_kegiatan_utama }}</span>
                     @if ($kegiatan->anggota->isEmpty())
-                    <span class="text-muted" style="font-size:12px">Belum ada anggota</span>
+                    <span class="pohon-label-kosong">Belum ada anggota</span>
+                    @else
+                    <span class="pohon-ringkas">{{ $ringkas }}</span>
                     @endif
+                    <button type="button" class="pohon-titik" data-buka-panel="panel-kegiatan-{{ $kegiatan->id }}"
+                            title="Kelola kegiatan" aria-label="Kelola kegiatan">⋮</button>
                 </div>
-                @if ($tim->bolehUbah)
-                <button type="button" class="alokasi-tambah" data-toggle-form="tambah-anggota-{{ $kegiatan->id }}">+ Tambah anggota</button>
-                <form id="tambah-anggota-{{ $kegiatan->id }}" class="alokasi-form" style="display:none" method="POST"
-                      action="{{ route('assigntim.kelompok.anggota.store', $kegiatan->id) }}">
-                    @csrf
-                    <label style="font-size:12px">Tambah anggota ke kegiatan ini</label>
-                    <input type="text" class="form-control form-control-sm mb-2" list="daftar-pegawai"
-                           placeholder="Ketik nama pegawai…" data-pilih-pegawai="nip-anggota-{{ $kegiatan->id }}" autocomplete="off">
-                    <input type="hidden" name="anggota_nip" id="nip-anggota-{{ $kegiatan->id }}" required>
-                    <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
-                    <button class="btn btn-outline-secondary btn-sm" type="button" data-toggle-form="tambah-anggota-{{ $kegiatan->id }}">Batal</button>
-                </form>
+                @endforeach
+                @if ($project->kegiatan->isEmpty())
+                <div class="pohon-hitung" style="padding:6px 2px">Belum ada kegiatan utama di proyek ini.</div>
                 @endif
             </div>
-            @endforeach
-
-            @if ($tim->bolehUbah)
-            <div>
-                <button type="button" class="alokasi-tambah" data-toggle-form="tambah-kegiatan-{{ $project->id }}">+ Kegiatan utama di proyek ini</button>
-                <form id="tambah-kegiatan-{{ $project->id }}" class="alokasi-form" style="display:none" method="POST"
-                      action="{{ route('assigntim.kelompok.kegiatan.store', $project->id) }}">
-                    @csrf
-                    <input type="text" name="nama_kegiatan_utama" class="form-control form-control-sm mb-2" placeholder="Nama kegiatan utama" required maxlength="255">
-                    <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
-                    <button class="btn btn-outline-secondary btn-sm" type="button" data-toggle-form="tambah-kegiatan-{{ $project->id }}">Batal</button>
-                </form>
-            </div>
-            @endif
         </div>
         @endforeach
-
-        @if ($tim->bolehUbah)
-        <button type="button" class="alokasi-tambah" data-toggle-form="tambah-proyek-{{ $tim->id }}">+ Proyek di tim ini</button>
-        <form id="tambah-proyek-{{ $tim->id }}" class="alokasi-form" style="display:none" method="POST"
-              action="{{ route('assigntim.kelompok.proyek.store', $tim->id) }}">
-            @csrf
-            <input type="text" name="nama_project" class="form-control form-control-sm mb-2" placeholder="Nama proyek" required maxlength="255">
-            <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-toggle-form="tambah-proyek-{{ $tim->id }}">Batal</button>
-        </form>
+        @if ($tim->projects->isEmpty())
+        <div class="pohon-hitung" style="padding:6px 2px">Belum ada proyek di tim ini.</div>
         @endif
     </div>
 </div>
@@ -207,72 +193,246 @@
 <div class="alert alert-info">Belum ada tim kerja pada tahun {{ $tahun }}.</div>
 @endforelse
 
+<div id="pohon-kosong" class="alert alert-info" style="display:none">Tidak ada yang cocok.</div>
+
+{{-- Panel kelola: satu wadah, isi per tim/proyek/kegiatan dipindah masuk saat dibuka --}}
+<div class="panel-latar" id="panel-latar"></div>
+<aside class="panel-kelola" id="panel-kelola" role="dialog" aria-modal="true">
+    <button type="button" class="panel-tutup" id="panel-tutup" aria-label="Tutup">×</button>
+    <div id="panel-isi"></div>
+</aside>
+
+<div id="panel-sumber" style="display:none">
+@foreach ($tims as $tim)
+    @if ($tim->bolehUbah)
+    <section id="panel-tim-{{ $tim->id }}">
+        <h5>{{ $tim->nama_tim_kerja }}</h5>
+        <div class="panel-sub">Tim kerja · {{ $tim->tahun_kerja }} · Ketua: {{ $tim->nama_ketua_tim ?? '-' }}</div>
+        <div class="panel-bagian">
+            <h6>Ubah nama tim</h6>
+            <form method="POST" action="{{ route('assigntim.kelompok.tim.update', $tim->id) }}">
+                @csrf @method('PATCH')
+                <input type="text" name="nama_tim_kerja" class="form-control form-control-sm mb-2" value="{{ $tim->nama_tim_kerja }}" required maxlength="255">
+                <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+            </form>
+        </div>
+        <div class="panel-bagian">
+            <h6>Tambah proyek</h6>
+            <form method="POST" action="{{ route('assigntim.kelompok.proyek.store', $tim->id) }}">
+                @csrf
+                <input type="text" name="nama_project" class="form-control form-control-sm mb-2" placeholder="Nama proyek" required maxlength="255">
+                <button class="btn btn-primary btn-sm" type="submit">Tambah proyek</button>
+            </form>
+        </div>
+    </section>
+    @endif
+    @foreach ($tim->projects as $project)
+        @if ($tim->bolehUbah)
+        <section id="panel-proyek-{{ $project->id }}">
+            <h5>{{ $project->nama_project }}</h5>
+            <div class="panel-sub">Proyek · {{ $tim->nama_tim_kerja }} · {{ $tim->tahun_kerja }}</div>
+            <div class="panel-bagian">
+                <h6>Ubah nama proyek</h6>
+                <form method="POST" action="{{ route('assigntim.kelompok.proyek.update', $project->id) }}">
+                    @csrf @method('PATCH')
+                    <input type="text" name="nama_project" class="form-control form-control-sm mb-2" value="{{ $project->nama_project }}" required maxlength="255">
+                    <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+                </form>
+            </div>
+            <div class="panel-bagian">
+                <h6>Tambah kegiatan utama</h6>
+                <form method="POST" action="{{ route('assigntim.kelompok.kegiatan.store', $project->id) }}">
+                    @csrf
+                    <input type="text" name="nama_kegiatan_utama" class="form-control form-control-sm mb-2" placeholder="Nama kegiatan utama" required maxlength="255">
+                    <button class="btn btn-primary btn-sm" type="submit">Tambah kegiatan</button>
+                </form>
+            </div>
+            <div class="panel-bagian">
+                <h6>Hapus proyek</h6>
+                <form method="POST" action="{{ route('assigntim.kelompok.proyek.destroy', $project->id) }}"
+                      onsubmit="return confirm('Hapus proyek {{ addslashes($project->nama_project) }}? {{ $project->kegiatan->count() }} kegiatan utama dan {{ $project->kegiatan->sum(fn($k) => $k->anggota->count()) }} alokasi anggota ikut terhapus.')">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-outline-danger btn-sm" type="submit">Hapus proyek ini</button>
+                    <div class="panel-sub" style="margin:8px 0 0">{{ $project->kegiatan->count() }} kegiatan utama dan {{ $project->kegiatan->sum(fn($k) => $k->anggota->count()) }} alokasi anggota ikut terhapus.</div>
+                </form>
+            </div>
+        </section>
+        @endif
+        @foreach ($project->kegiatan as $kegiatan)
+        <section id="panel-kegiatan-{{ $kegiatan->id }}">
+            <h5>{{ $kegiatan->nama_kegiatan_utama }}</h5>
+            <div class="panel-sub">Kegiatan utama · {{ $project->nama_project }} · {{ $tim->nama_tim_kerja }}</div>
+            <div class="panel-bagian">
+                <h6>Anggota ({{ $kegiatan->anggota->count() }})</h6>
+                @forelse ($kegiatan->anggota as $anggota)
+                <span class="panel-chip">{{ $anggota->nama_anggota_tim ?? $anggota->anggota_nip }}
+                    @if ($tim->bolehUbah)
+                    <form method="POST" action="{{ route('assigntim.destroy', $anggota->id) }}"
+                          onsubmit="return confirm('Hapus {{ addslashes($anggota->nama_anggota_tim ?? $anggota->anggota_nip) }} dari kegiatan {{ addslashes($kegiatan->nama_kegiatan_utama) }}?')">
+                        @csrf @method('DELETE')
+                        <button type="submit" title="Hapus anggota" aria-label="Hapus anggota">✕</button>
+                    </form>
+                    @endif
+                </span>
+                @empty
+                <span class="pohon-label-kosong">Belum ada anggota</span>
+                @endforelse
+            </div>
+            @if ($tim->bolehUbah)
+            <div class="panel-bagian">
+                <h6>Tambah anggota</h6>
+                <form method="POST" action="{{ route('assigntim.kelompok.anggota.store', $kegiatan->id) }}">
+                    @csrf
+                    <input type="text" class="form-control form-control-sm mb-2" list="daftar-pegawai"
+                           placeholder="Ketik nama pegawai…" data-pilih-pegawai="nip-anggota-{{ $kegiatan->id }}" autocomplete="off">
+                    <input type="hidden" name="anggota_nip" id="nip-anggota-{{ $kegiatan->id }}" required>
+                    <button class="btn btn-primary btn-sm" type="submit">Tambah anggota</button>
+                </form>
+            </div>
+            <div class="panel-bagian">
+                <h6>Ubah nama kegiatan</h6>
+                <form method="POST" action="{{ route('assigntim.kelompok.kegiatan.update', $kegiatan->id) }}">
+                    @csrf @method('PATCH')
+                    <input type="text" name="nama_kegiatan_utama" class="form-control form-control-sm mb-2" value="{{ $kegiatan->nama_kegiatan_utama }}" required maxlength="255">
+                    <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+                </form>
+            </div>
+            <div class="panel-bagian">
+                <h6>Hapus kegiatan</h6>
+                <form method="POST" action="{{ route('assigntim.kelompok.kegiatan.destroy', $kegiatan->id) }}"
+                      onsubmit="return confirm('Hapus kegiatan utama {{ addslashes($kegiatan->nama_kegiatan_utama) }}? {{ $kegiatan->anggota->count() }} alokasi anggota ikut terhapus.')">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-outline-danger btn-sm" type="submit">Hapus kegiatan ini</button>
+                    <div class="panel-sub" style="margin:8px 0 0">{{ $kegiatan->anggota->count() }} alokasi anggota ikut terhapus.</div>
+                </form>
+            </div>
+            @endif
+        </section>
+        @endforeach
+    @endforeach
+@endforeach
+</div>
+
 <datalist id="daftar-pegawai">
     @foreach ($candidate as $pegawai)
     <option value="{{ $pegawai->fullname }}" data-nip="{{ $pegawai->nip }}"></option>
     @endforeach
 </datalist>
-<div id="alokasi-kosong" class="alert alert-info" style="display:none">Tidak ada yang cocok dengan pencarian.</div>
 
 @endsection
 
 @push('scripts')
 <script>
-document.querySelectorAll('[data-toggle-kartu]').forEach(function (kepala) {
-    kepala.addEventListener('click', function () {
-        var isi = kepala.parentElement.querySelector('.alokasi-isi');
-        var panah = kepala.querySelector('[data-panah]');
-        var buka = isi.style.display === 'none';
-        isi.style.display = buka ? '' : 'none';
-        if (panah) panah.textContent = buka ? '▾' : '▸';
-    });
-});
-document.querySelectorAll('[data-toggle-form]').forEach(function (tombol) {
-    tombol.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var form = document.getElementById(tombol.getAttribute('data-toggle-form'));
-        if (form) form.style.display = form.style.display === 'none' ? '' : 'none';
-    });
-});
-document.querySelectorAll('[data-pilih-pegawai]').forEach(function (input) {
-    input.addEventListener('input', function () {
-        var tersembunyi = document.getElementById(input.getAttribute('data-pilih-pegawai'));
-        var cocok = Array.prototype.find.call(document.querySelectorAll('#daftar-pegawai option'),
-            function (o) { return o.value === input.value; });
-        tersembunyi.value = cocok ? cocok.getAttribute('data-nip') : '';
-    });
-});
-var kotakCari = document.getElementById('alokasi-cari');
-if (kotakCari) kotakCari.addEventListener('input', function () {
-    var q = kotakCari.value.trim().toLowerCase();
-    var adaYangTampil = false;
-    document.querySelectorAll('.alokasi-kartu').forEach(function (kartu) {
-        var cocokKartu = !q || kartu.getAttribute('data-cari').indexOf(q) !== -1;
-        var adaCocokDiDalam = false;
-        kartu.querySelectorAll('.alokasi-proyek').forEach(function (proyek) {
-            var cocokProyek = !q || proyek.getAttribute('data-cari').indexOf(q) !== -1;
-            var adaKegiatan = false;
-            proyek.querySelectorAll('[data-cari]').forEach(function (kegiatan) {
-                var tampil = !q || cocokKartu || cocokProyek || kegiatan.getAttribute('data-cari').indexOf(q) !== -1;
-                kegiatan.style.display = tampil ? '' : 'none';
-                if (tampil) adaKegiatan = true;
-            });
-            var tampilProyek = !q || cocokKartu || cocokProyek || adaKegiatan;
-            proyek.style.display = tampilProyek ? '' : 'none';
-            if (tampilProyek) adaCocokDiDalam = true;
+(function () {
+    var panel = document.getElementById('panel-kelola');
+    var latar = document.getElementById('panel-latar');
+    var isiPanel = document.getElementById('panel-isi');
+    var sumber = document.getElementById('panel-sumber');
+    var terbuka = null;
+
+    function tutupPanel() {
+        if (terbuka) sumber.appendChild(terbuka);
+        terbuka = null;
+        panel.style.display = 'none';
+        latar.style.display = 'none';
+    }
+    function bukaPanel(id) {
+        var seksi = document.getElementById(id);
+        if (!seksi) return;
+        if (terbuka && terbuka !== seksi) sumber.appendChild(terbuka);
+        isiPanel.appendChild(seksi);
+        terbuka = seksi;
+        panel.style.display = 'block';
+        latar.style.display = 'block';
+        panel.scrollTop = 0;
+    }
+    document.querySelectorAll('[data-buka-panel]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            e.stopPropagation();
+            bukaPanel(el.getAttribute('data-buka-panel'));
         });
-        var tampilKartu = !q || cocokKartu || adaCocokDiDalam;
-        kartu.style.display = tampilKartu ? '' : 'none';
-        if (tampilKartu) {
-            adaYangTampil = true;
-            if (q) {
-                kartu.querySelector('.alokasi-isi').style.display = '';
-                var panah = kartu.querySelector('[data-panah]');
-                if (panah) panah.textContent = '▾';
-            }
-        }
     });
-    document.getElementById('alokasi-kosong').style.display = adaYangTampil ? 'none' : '';
-});
+    document.getElementById('panel-tutup').addEventListener('click', tutupPanel);
+    latar.addEventListener('click', tutupPanel);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupPanel(); });
+
+    document.querySelectorAll('[data-toggle-kartu]').forEach(function (kepala) {
+        kepala.addEventListener('click', function () {
+            var isi = kepala.parentElement.querySelector('.pohon-isi');
+            var panah = kepala.querySelector('[data-panah]');
+            var buka = isi.style.display === 'none';
+            isi.style.display = buka ? '' : 'none';
+            if (panah) panah.textContent = buka ? '▾' : '▸';
+        });
+    });
+    document.querySelectorAll('[data-toggle-proyek]').forEach(function (kepala) {
+        kepala.addEventListener('click', function () {
+            var cabang = kepala.parentElement.querySelector('.pohon-cabang');
+            var panah = kepala.querySelector('[data-panah-proyek]');
+            var buka = cabang.style.display === 'none';
+            cabang.style.display = buka ? '' : 'none';
+            if (panah) panah.textContent = buka ? '▾' : '▸';
+        });
+    });
+    document.querySelectorAll('[data-pilih-pegawai]').forEach(function (input) {
+        input.addEventListener('input', function () {
+            var tersembunyi = document.getElementById(input.getAttribute('data-pilih-pegawai'));
+            var cocok = Array.prototype.find.call(document.querySelectorAll('#daftar-pegawai option'),
+                function (o) { return o.value === input.value; });
+            tersembunyi.value = cocok ? cocok.getAttribute('data-nip') : '';
+        });
+    });
+
+    var kotakCari = document.getElementById('pohon-cari');
+    var tombolKosong = document.getElementById('pohon-saring-kosong');
+    var saringKosong = false;
+
+    function segarkan() {
+        var q = kotakCari ? kotakCari.value.trim().toLowerCase() : '';
+        var aktif = q !== '' || saringKosong;
+        var adaYangTampil = false;
+        document.querySelectorAll('.pohon-kartu').forEach(function (kartu) {
+            var cocokKartu = q !== '' && kartu.getAttribute('data-cari').indexOf(q) !== -1;
+            var adaDiDalam = false;
+            kartu.querySelectorAll('.pohon-proyek').forEach(function (proyek) {
+                var cocokProyek = q !== '' && proyek.getAttribute('data-cari').indexOf(q) !== -1;
+                var adaKegiatan = false;
+                proyek.querySelectorAll('.pohon-kegiatan').forEach(function (kegiatan) {
+                    var cocokCari = q === '' || cocokKartu || cocokProyek
+                        || kegiatan.getAttribute('data-cari').indexOf(q) !== -1;
+                    var cocokKosong = !saringKosong || kegiatan.getAttribute('data-kosong') === '1';
+                    var tampil = cocokCari && cocokKosong;
+                    kegiatan.style.display = tampil ? '' : 'none';
+                    if (tampil) adaKegiatan = true;
+                });
+                proyek.style.display = adaKegiatan ? '' : 'none';
+                if (adaKegiatan) {
+                    adaDiDalam = true;
+                    if (aktif) {
+                        proyek.querySelector('.pohon-cabang').style.display = '';
+                        var panahP = proyek.querySelector('[data-panah-proyek]');
+                        if (panahP) panahP.textContent = '▾';
+                    }
+                }
+            });
+            kartu.style.display = adaDiDalam ? '' : 'none';
+            if (adaDiDalam) {
+                adaYangTampil = true;
+                if (aktif) {
+                    kartu.querySelector('.pohon-isi').style.display = '';
+                    var panah = kartu.querySelector('[data-panah]');
+                    if (panah) panah.textContent = '▾';
+                }
+            }
+        });
+        document.getElementById('pohon-kosong').style.display = adaYangTampil ? 'none' : '';
+    }
+    if (kotakCari) kotakCari.addEventListener('input', segarkan);
+    if (tombolKosong) tombolKosong.addEventListener('click', function () {
+        saringKosong = !saringKosong;
+        tombolKosong.classList.toggle('pohon-saring-aktif', saringKosong);
+        segarkan();
+    });
+})();
 </script>
 @endpush
