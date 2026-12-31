@@ -9,8 +9,19 @@
 </div>
 
 <style>
-    .pohon-kartu { border: 1px solid #e1e5eb; border-radius: 12px; background: #fff; margin-bottom: 12px; }
-    .pohon-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 14px 16px; cursor: pointer; }
+    .pohon-kartu { --aksen: #2563eb; --aksen-lembut: #eff6ff; border: 1px solid #e1e5eb; border-left: 5px solid var(--aksen);
+        border-radius: 14px; background: #fff; margin-bottom: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(30,41,59,.07); }
+    .pohon-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 14px 16px; cursor: pointer;
+        background: linear-gradient(90deg, var(--aksen-lembut), #fff 65%); }
+    .pohon-inisial { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--aksen); color: #fff;
+        display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; letter-spacing: .02em;
+        box-shadow: 0 3px 8px rgba(30,41,59,.18); }
+    .pohon-tahun { border-color: var(--aksen); color: var(--aksen); background: #fff; font-weight: 600; }
+    .pohon-panah { color: var(--aksen); font-weight: 700; }
+    .pohon-cabang { border-left-color: var(--aksen); opacity: 1; }
+    .pohon-kegiatan::before { border-top-color: var(--aksen); }
+    .pohon-kegiatan:hover, .pohon-proyek-kepala:hover { background: var(--aksen-lembut); }
+    .pohon-proyek-kepala { border-radius: 8px; }
     .pohon-judul { font-weight: 700; font-size: 17px; }
     .pohon-sub { color: #868e96; font-size: 13px; margin-top: 2px; }
     .pohon-isi { padding: 0 16px 10px; }
@@ -18,20 +29,29 @@
     .pohon-proyek-kepala { display: flex; align-items: center; gap: 8px; padding: 10px 2px; cursor: pointer; }
     .pohon-proyek-nama { font-weight: 600; font-size: 16px; }
     .pohon-hitung { color: #868e96; font-size: 13px; white-space: nowrap; }
-    .pohon-panah { color: #868e96; font-size: 13px; width: 14px; text-align: center; flex: none; }
-    .pohon-cabang { margin-left: 7px; border-left: 2px solid #dfe4ea; padding-left: 16px; }
+    .pohon-panah { color: var(--aksen); font-size: 13px; width: 14px; text-align: center; flex: none; }
+    .pohon-cabang { margin-left: 7px; border-left: 2px solid var(--aksen); padding-left: 16px; }
     .pohon-kegiatan { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 2px; cursor: pointer; border-radius: 8px; }
     .pohon-kegiatan:hover { background: #f7f9fb; }
-    .pohon-kegiatan::before { content: ''; position: absolute; left: -16px; top: 50%; width: 12px; border-top: 2px solid #dfe4ea; }
+    .pohon-kegiatan::before { content: ''; position: absolute; left: -16px; top: 50%; width: 12px; border-top: 2px solid var(--aksen); }
     .pohon-kegiatan-nama { font-size: 16px; flex: 1; min-width: 0; }
     .pohon-ringkas { color: #5a6169; font-size: 13px; white-space: nowrap; }
     .pohon-label-kosong { background: #fff3e0; color: #b35c00; border: 1px solid #ffcc80; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .pohon-titik { background: none; border: none; color: #868e96; cursor: pointer; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 8px; flex: none; }
     .pohon-titik:hover { background: #eef0f3; color: #3d5170; }
-    .pohon-tahun { font-size: 12px; border: 1px solid #e1e5eb; border-radius: 999px; padding: 2px 8px; color: #868e96; white-space: nowrap; }
+    .pohon-tahun { font-size: 12px; border: 1px solid var(--aksen); border-radius: 999px; padding: 2px 8px; color: var(--aksen); background:#fff; font-weight:600; white-space: nowrap; }
     .pohon-saring-aktif { background: #fff3e0 !important; border-color: #ffcc80 !important; color: #b35c00 !important; font-weight: 600; }
     .ringkas-baris { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .ringkas-kartu { flex: 1 1 120px; border: 1px solid #e1e5eb; border-radius: 12px; background: #fff; padding: 10px 14px; text-align: left; }
+    .ringkas-kartu { --warna: #2563eb; --warna-lembut: #eff6ff; flex: 1 1 120px; border: 1px solid #e1e5eb; border-top: 4px solid var(--warna);
+        border-radius: 14px; background: linear-gradient(180deg, var(--warna-lembut), #fff 70%); padding: 12px 14px; text-align: left;
+        box-shadow: 0 2px 8px rgba(30,41,59,.06); }
+    .ringkas-ikon { color: var(--warna); font-size: 22px; vertical-align: -4px; margin-right: 6px; }
+    .ringkas-angka { color: var(--warna); }
+    .warna-tim { --warna: #2563eb; --warna-lembut: #eff6ff; }
+    .warna-proyek { --warna: #0f766e; --warna-lembut: #f0fdfa; }
+    .warna-kegiatan { --warna: #4f46e5; --warna-lembut: #eef2ff; }
+    .warna-kosong { --warna: #d97706; --warna-lembut: #fffbeb; }
+    .warna-belum { --warna: #dc2626; --warna-lembut: #fef2f2; }
     button.ringkas-kartu { cursor: pointer; font: inherit; }
     button.ringkas-kartu:hover { border-color: #c3cad4; }
     .ringkas-angka { font-size: 22px; font-weight: 700; line-height: 1.1; }
@@ -39,11 +59,35 @@
     .ringkas-perhatian { background: #fff8ef; border-color: #ffcc80; }
     .ringkas-perhatian .ringkas-angka { color: #b35c00; }
     .pohon-kendali { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    /* Bilah filter di paling atas, lengket di bawah navbar (z di bawah panel kelola 1040/1050) */
+    .filter-bilah { position: sticky; top: 60px; z-index: 1010; background: #fff; border: 1px solid #e1e5eb;
+        border-radius: 14px; box-shadow: 0 4px 16px rgba(30,41,59,.10); padding: 12px 14px; margin-bottom: 12px; }
+    .filter-kepala { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .filter-judul { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; color: #1e293b; }
+    .filter-judul .material-icons { color: #2563eb; font-size: 22px; }
+    .filter-sub { color: #868e96; font-size: 13px; }
+    .filter-aksi { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-baris { display: flex; align-items: flex-end; gap: 10px 14px; flex-wrap: wrap; }
+    .filter-grup { display: flex; flex-direction: column; gap: 4px; }
+    .filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #868e96; margin: 0; }
+    .filter-cari { flex: 1 1 240px; }
+    .filter-cari input { width: 100%; }
+    .filter-tombol { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-pemisah { width: 1px; align-self: stretch; background: #e1e5eb; }
+    #pohon-tim-saya.pohon-saring-aktif { background: #2563eb !important; border-color: #2563eb !important; color: #fff !important; }
+    @media (max-width: 767px) {
+        .filter-bilah { top: 60px; padding: 10px 12px; }
+        .filter-aksi { margin-left: 0; width: 100%; }
+        .filter-aksi .btn { flex: 1; }
+        .filter-pemisah { display: none; }
+        .filter-cari { flex-basis: 100%; }
+    }
     /* Panel kelola */
     .panel-latar { display: none; position: fixed; inset: 0; background: rgba(30, 41, 59, .45); z-index: 1040; }
     .panel-kelola { display: none; position: fixed; z-index: 1050; background: #fff; overflow-y: auto;
         top: 0; right: 0; height: 100%; width: min(420px, 100vw); box-shadow: -4px 0 24px rgba(0,0,0,.18); padding: 18px; }
-    .panel-kelola h5 { font-size: 18px; font-weight: 700; margin: 0 32px 2px 0; }
+    .panel-kelola { border-top: 5px solid var(--aksen-panel, #2563eb); }
+    .panel-kelola h5 { font-size: 18px; font-weight: 700; margin: 0 32px 2px 0; color: var(--aksen-panel, #1e293b); }
     .panel-sub { color: #868e96; font-size: 13px; margin-bottom: 14px; }
     .panel-tutup { position: absolute; top: 12px; right: 12px; background: none; border: none; font-size: 22px; color: #868e96; cursor: pointer; }
     .panel-bagian { border-top: 1px solid #eef0f3; padding: 14px 0; }
@@ -80,55 +124,73 @@
     $pegawaiBelumTeralokasi = $candidate->filter(fn($p) => !isset($nipTeralokasi[$p->nip]))->values();
 @endphp
 
-<div class="ringkas-baris" aria-label="Ringkasan alokasi tahun {{ $tahun }}">
-    <div class="ringkas-kartu"><div class="ringkas-angka">{{ $tims->count() }}</div><div class="ringkas-label">Tim kerja</div></div>
-    <div class="ringkas-kartu"><div class="ringkas-angka">{{ $totalProyek }}</div><div class="ringkas-label">Proyek</div></div>
-    <div class="ringkas-kartu"><div class="ringkas-angka">{{ $totalKegiatan }}</div><div class="ringkas-label">Kegiatan utama</div></div>
-    <button type="button" id="ringkas-kosong" class="ringkas-kartu {{ $totalKosong > 0 ? 'ringkas-perhatian' : '' }}"
-            title="Saring kegiatan yang belum ada anggota">
-        <div class="ringkas-angka">{{ $totalKosong }}</div><div class="ringkas-label">Kegiatan belum ada anggota</div>
-    </button>
-    <button type="button" id="ringkas-belum" class="ringkas-kartu {{ $pegawaiBelumTeralokasi->isNotEmpty() ? 'ringkas-perhatian' : '' }}"
-            data-buka-panel="panel-belum-teralokasi" title="Lihat nama pegawai yang belum teralokasi">
-        <div class="ringkas-angka">{{ $pegawaiBelumTeralokasi->count() }}</div><div class="ringkas-label">Pegawai belum teralokasi</div>
-    </button>
-</div>
-<div class="pohon-kendali">
-    <button type="button" id="pohon-buka-semua" class="btn btn-outline-secondary btn-sm">Buka semua</button>
-    <button type="button" id="pohon-tutup-semua" class="btn btn-outline-secondary btn-sm">Tutup semua</button>
-    <button type="button" id="pohon-tim-saya" class="btn btn-outline-secondary btn-sm" aria-pressed="false">Tim saya</button>
-</div>
-
-<div class="row mb-3 align-items-center">
-    <div class="col-12 col-md-7 mb-2 mb-md-0">
-        @php $currentYear = date('Y'); @endphp
-        <form method="GET" action="{{ route('assigntim.index') }}" class="form-inline flex-wrap">
-            <div class="input-group input-group-sm mr-2 mb-1">
-                <select name="tahun" class="form-control form-control-sm">
-                    @for($y = $currentYear - 5; $y <= $currentYear + 1; $y++)
-                        <option value="{{ $y }}" {{ $tahun == $y ? 'selected' : '' }}>{{ $y }}</option>
-                    @endfor
-                </select>
-                <div class="input-group-append">
-                    <button class="btn btn-secondary btn-sm" type="submit">Filter</button>
-                    <a href="{{ route('assigntim.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+<section class="filter-bilah" aria-label="Filter alokasi">
+    <div class="filter-kepala">
+        <span class="filter-judul"><i class="material-icons" aria-hidden="true">tune</i>Filter</span>
+        <span class="filter-sub">Tahun, pencarian, dan saringan daftar di bawah</span>
+        <div class="filter-aksi">
+            <a href="{{ route('assigntim.create') }}" class="btn btn-primary btn-sm">Alokasikan Anggota Tim</a>
+            <a href="{{ route('assigntim.export.excel') }}" class="btn btn-warning btn-sm">Unduh Data</a>
+        </div>
+    </div>
+    <div class="filter-baris">
+        <div class="filter-grup">
+            <label class="filter-label" for="filter-tahun">Tahun</label>
+            @php $currentYear = date('Y'); @endphp
+            <form method="GET" action="{{ route('assigntim.index') }}">
+                <div class="input-group input-group-sm">
+                    <select name="tahun" id="filter-tahun" class="form-control form-control-sm">
+                        @for($y = $currentYear - 5; $y <= $currentYear + 1; $y++)
+                            <option value="{{ $y }}" {{ $tahun == $y ? 'selected' : '' }}>{{ $y }}</option>
+                        @endfor
+                    </select>
+                    <div class="input-group-append">
+                        <button class="btn btn-secondary btn-sm" type="submit">Terapkan</button>
+                        <a href="{{ route('assigntim.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                    </div>
                 </div>
+            </form>
+        </div>
+        <div class="filter-grup filter-cari">
+            <label class="filter-label" for="pohon-cari">Cari</label>
+            <input type="search" id="pohon-cari" class="form-control form-control-sm"
+                   placeholder="Tim, proyek, kegiatan, atau nama anggota…">
+        </div>
+        <div class="filter-grup">
+            <span class="filter-label">Saring</span>
+            <div class="filter-tombol">
+                <button type="button" id="pohon-tim-saya" class="btn btn-outline-secondary btn-sm" aria-pressed="false">Tim saya</button>
+                @if ($totalKosong > 0)
+                <button type="button" id="pohon-saring-kosong" class="btn btn-outline-secondary btn-sm" aria-pressed="false">
+                    Belum ada anggota: {{ $totalKosong }}
+                </button>
+                @endif
             </div>
-            <input type="search" id="pohon-cari" class="form-control form-control-sm mb-1 mr-2" style="min-width:220px"
-                   placeholder="Cari tim, proyek, kegiatan, atau nama anggota…">
-            @if ($totalKosong > 0)
-            <button type="button" id="pohon-saring-kosong" class="btn btn-outline-secondary btn-sm mb-1">
-                Belum ada anggota: {{ $totalKosong }}
-            </button>
-            @endif
-        </form>
+        </div>
+        <div class="filter-pemisah" aria-hidden="true"></div>
+        <div class="filter-grup">
+            <span class="filter-label">Tampilan</span>
+            <div class="filter-tombol">
+                <button type="button" id="pohon-buka-semua" class="btn btn-outline-secondary btn-sm">Buka semua</button>
+                <button type="button" id="pohon-tutup-semua" class="btn btn-outline-secondary btn-sm">Tutup semua</button>
+            </div>
+        </div>
     </div>
-    <div class="col-12 col-md-5 text-md-right">
-        <a href="{{ route('assigntim.create') }}" class="btn btn-primary btn-sm mr-2">Alokasikan Anggota Tim</a>
-        <a href="{{ route('assigntim.export.excel') }}" class="btn btn-warning btn-sm">Unduh Data</a>
-    </div>
-</div>
+</section>
 
+<div class="ringkas-baris" aria-label="Ringkasan alokasi tahun {{ $tahun }}">
+    <div class="ringkas-kartu warna-tim"><div class="ringkas-angka"><i class="material-icons ringkas-ikon">groups</i>{{ $tims->count() }}</div><div class="ringkas-label">Tim kerja</div></div>
+    <div class="ringkas-kartu warna-proyek"><div class="ringkas-angka"><i class="material-icons ringkas-ikon">folder_open</i>{{ $totalProyek }}</div><div class="ringkas-label">Proyek</div></div>
+    <div class="ringkas-kartu warna-kegiatan"><div class="ringkas-angka"><i class="material-icons ringkas-ikon">assignment</i>{{ $totalKegiatan }}</div><div class="ringkas-label">Kegiatan utama</div></div>
+    <button type="button" id="ringkas-kosong" class="ringkas-kartu warna-kosong {{ $totalKosong > 0 ? 'ringkas-perhatian' : '' }}"
+            aria-pressed="false" title="Saring kegiatan yang belum ada anggota">
+        <div class="ringkas-angka"><i class="material-icons ringkas-ikon">person_off</i>{{ $totalKosong }}</div><div class="ringkas-label">Kegiatan belum ada anggota</div>
+    </button>
+    <button type="button" id="ringkas-belum" class="ringkas-kartu warna-belum {{ $pegawaiBelumTeralokasi->isNotEmpty() ? 'ringkas-perhatian' : '' }}"
+            data-buka-panel="panel-belum-teralokasi" title="Lihat nama pegawai yang belum teralokasi">
+        <div class="ringkas-angka"><i class="material-icons ringkas-ikon">person_search</i>{{ $pegawaiBelumTeralokasi->count() }}</div><div class="ringkas-label">Pegawai belum teralokasi</div>
+    </button>
+</div>
 @if ($message = Session::get('success'))
 <div class="alert alert-success alert-dismissible fade show" role="alert">
     <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
@@ -144,6 +206,10 @@
 
 @forelse ($tims as $tim)
 @php
+    $paletTim = [['#2563eb','#eff6ff'],['#0f766e','#f0fdfa'],['#4f46e5','#eef2ff'],['#0369a1','#f0f9ff'],['#047857','#ecfdf5'],['#7c3aed','#f5f3ff']];
+    [$aksenTim, $aksenLembutTim] = $paletTim[abs(crc32($tim->nama_tim_kerja)) % count($paletTim)];
+    $kataTim = preg_split('/\s+/', trim($tim->nama_tim_kerja));
+    $inisialTim = strtoupper(substr($kataTim[0] ?? 'T', 0, 1) . substr($kataTim[1] ?? '', 0, 1));
     $bukaAwal = Auth::user()->nip == $tim->nip_ketua_tim || (Auth::user()->id == 1 && $loop->first);
     $kosongTim = 0;
     $timSaya = Auth::user()->nip == $tim->nip_ketua_tim;
@@ -154,8 +220,9 @@
         }
     }
 @endphp
-<div class="pohon-kartu" data-tim-saya="{{ $timSaya ? '1' : '0' }}" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
+<div class="pohon-kartu" style="--aksen: {{ $aksenTim }}; --aksen-lembut: {{ $aksenLembutTim }}" data-tim-saya="{{ $timSaya ? '1' : '0' }}" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
     <div class="pohon-kepala" data-toggle-kartu>
+        <span class="pohon-inisial" aria-hidden="true">{{ $inisialTim }}</span>
         <div style="flex:1;min-width:0">
             <div class="pohon-judul">{{ $tim->nama_tim_kerja }}</div>
             <div class="pohon-sub">Ketua: {{ $tim->nama_ketua_tim ?? '-' }} · {{ $tim->projects->count() }} proyek · {{ $tim->jumlahKegiatan }} kegiatan utama · {{ $tim->jumlahAnggota }} orang</div>
@@ -246,7 +313,7 @@
 </aside>
 
 <div id="panel-sumber" style="display:none">
-    <section id="panel-belum-teralokasi">
+    <section id="panel-belum-teralokasi" data-aksen="#dc2626">
         <h5>Pegawai belum teralokasi</h5>
         <div class="panel-sub">Belum masuk kegiatan utama mana pun pada tahun {{ $tahun }} · {{ $pegawaiBelumTeralokasi->count() }} orang</div>
         <div class="panel-bagian">
@@ -259,7 +326,7 @@
     </section>
 @foreach ($tims as $tim)
     @if ($tim->bolehUbah)
-    <section id="panel-tim-{{ $tim->id }}">
+    <section id="panel-tim-{{ $tim->id }}" data-aksen="{{ ['#2563eb','#0f766e','#4f46e5','#0369a1','#047857','#7c3aed'][abs(crc32($tim->nama_tim_kerja)) % 6] }}">
         <h5>{{ $tim->nama_tim_kerja }}</h5>
         <div class="panel-sub">Tim kerja · {{ $tim->tahun_kerja }} · Ketua: {{ $tim->nama_ketua_tim ?? '-' }}</div>
         <div class="panel-bagian">
@@ -282,7 +349,7 @@
     @endif
     @foreach ($tim->projects as $project)
         @if ($tim->bolehUbah)
-        <section id="panel-proyek-{{ $project->id }}">
+        <section id="panel-proyek-{{ $project->id }}" data-aksen="{{ ['#2563eb','#0f766e','#4f46e5','#0369a1','#047857','#7c3aed'][abs(crc32($tim->nama_tim_kerja)) % 6] }}">
             <h5>{{ $project->nama_project }}</h5>
             <div class="panel-sub">Proyek · {{ $tim->nama_tim_kerja }} · {{ $tim->tahun_kerja }}</div>
             <div class="panel-bagian">
@@ -313,7 +380,7 @@
         </section>
         @endif
         @foreach ($project->kegiatan as $kegiatan)
-        <section id="panel-kegiatan-{{ $kegiatan->id }}">
+        <section id="panel-kegiatan-{{ $kegiatan->id }}" data-aksen="{{ ['#2563eb','#0f766e','#4f46e5','#0369a1','#047857','#7c3aed'][abs(crc32($tim->nama_tim_kerja)) % 6] }}">
             <h5>{{ $kegiatan->nama_kegiatan_utama }}</h5>
             <div class="panel-sub">Kegiatan utama · {{ $project->nama_project }} · {{ $tim->nama_tim_kerja }}</div>
             <div class="panel-bagian">
@@ -396,6 +463,7 @@
         if (terbuka && terbuka !== seksi) sumber.appendChild(terbuka);
         isiPanel.appendChild(seksi);
         terbuka = seksi;
+        panel.style.setProperty('--aksen-panel', seksi.getAttribute('data-aksen') || '#2563eb');
         panel.style.display = 'block';
         latar.style.display = 'block';
         panel.scrollTop = 0;
@@ -503,9 +571,15 @@
     if (kotakCari) kotakCari.addEventListener('input', segarkan);
     function alihSaringKosong() {
         saringKosong = !saringKosong;
-        if (tombolKosong) tombolKosong.classList.toggle('pohon-saring-aktif', saringKosong);
+        if (tombolKosong) {
+            tombolKosong.classList.toggle('pohon-saring-aktif', saringKosong);
+            tombolKosong.setAttribute('aria-pressed', saringKosong ? 'true' : 'false');
+        }
         var ringkas = document.getElementById('ringkas-kosong');
-        if (ringkas) ringkas.classList.toggle('pohon-saring-aktif', saringKosong);
+        if (ringkas) {
+            ringkas.classList.toggle('pohon-saring-aktif', saringKosong);
+            ringkas.setAttribute('aria-pressed', saringKosong ? 'true' : 'false');
+        }
         segarkan();
     }
     if (tombolKosong) tombolKosong.addEventListener('click', alihSaringKosong);
