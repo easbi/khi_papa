@@ -36,6 +36,12 @@ class SendActivityReminders extends Command
      */
     public function handle()
     {
+        // Hari libur (Sabtu-Minggu / daftar di Pengaturan Admin):
+        // notifikasi WA terjadwal tidak dikirim.
+        if (\App\Helpers\HariLibur::apakahLibur()) {
+            $this->info('Hari libur, notifikasi WA tidak dikirim.');
+            return Command::SUCCESS;
+        }
         $now = Carbon::now()->startOfMinute();
 
         $reminders = Activity::where('is_reminded', 1)
@@ -46,6 +52,14 @@ class SendActivityReminders extends Command
         foreach ($reminders as $activity) {
             $user = User::where('nip', $activity->nip)->first();
             if (!$user || !$user->no_hp)
+                continue;
+
+            // Pegawai mencatat Sakit/Cuti/Izin hari itu: reminder tidak dikirim.
+            $tidakBekerja = Activity::where('nip', $activity->nip)
+                ->whereDate('tgl', $activity->tgl)
+                ->whereIn('wfo_wfh', \App\Helpers\Kehadiran::TIDAK_BEKERJA)
+                ->exists();
+            if ($tidakBekerja)
                 continue;
             $plainKeterangan = strip_tags($activity->keterangan); // Hilangkan tag HTML
             $keterangan = $plainKeterangan ? Str::limit($plainKeterangan, 100, '...') : '-';

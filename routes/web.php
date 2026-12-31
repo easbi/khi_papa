@@ -116,4 +116,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('api-tokens/service/{id}', [ApiTokenController::class, 'destroyService'])->name('api-tokens.service.destroy');
     Route::get('pengaturan-admin', [AdminSettingController::class, 'index'])->name('admin-settings.index');
     Route::put('pengaturan-admin', [AdminSettingController::class, 'update'])->name('admin-settings.update');
+    Route::post('pengaturan-admin/hari-libur', [AdminSettingController::class, 'storeHoliday'])->name('admin-settings.holidays.store');
+    Route::delete('pengaturan-admin/hari-libur/{id}', [AdminSettingController::class, 'destroyHoliday'])->name('admin-settings.holidays.destroy');
+    Route::post('pengaturan-admin/hari-libur/impor', [AdminSettingController::class, 'previewImportHolidays'])->name('admin-settings.holidays.import.preview');
+    Route::post('pengaturan-admin/hari-libur/impor/konfirmasi', [AdminSettingController::class, 'confirmImportHolidays'])->name('admin-settings.holidays.import.confirm');
 });

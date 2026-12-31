@@ -1,0 +1,285 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Helpers\HariLibur;
+use App\Models\Holiday;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * Manajemen hari libur di Pengaturan Admin (user id 1) dan penjaga
+ * notifikasi WA terjadwal supaya tidak jalan di hari libur.
+ */
+class HariLiburTest extends TestCase
+{
+    protected $admin;
+    protected $employee;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['database.default' => 'sqlite']);
+        config(['database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+        DB::reconnect('sqlite');
+
+        Schema::create('users', function (Blueprint $table) {
+            $table->id();
+            $table->string('fullname')->nullable();
+            $table->string('username')->nullable();
+            $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
+            $table->string('password');
+            $table->string('nip')->nullable();
+            $table->string('organisasi')->nullable();
+            $table->string('unit_kerja')->nullable();
+            $table->string('no_hp')->nullable();
+            $table->string('profile_photo_path')->nullable();
+            $table->rememberToken()->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('app_settings', function (Blueprint $table) {
+            $table->id();
+            $table->string('key', 100)->unique();
+            $table->string('value')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('holidays', function (Blueprint $table) {
+            $table->id();
+            $table->date('tanggal')->unique();
+            $table->string('nama');
+            $table->string('sumber', 20)->default('manual');
+            $table->timestamps();
+        });
+
+        Schema::create('daily_activity', function (Blueprint $table) {
+            $table->id();
+            $table->string('nip')->nullable();
+            $table->string('kegiatan')->nullable();
+            $table->text('keterangan')->nullable();
+            $table->date('tgl')->nullable();
+            $table->boolean('is_reminded')->default(0);
+            $table->dateTime('reminder_at')->nullable();
+            $table->string('wfo_wfh')->nullable();
+            $table->string('jenis_kegiatan')->nullable();
+            $table->string('satuan')->nullable();
+            $table->decimal('kuantitas')->nullable();
+            $table->string('created_by')->nullable();
+            $table->boolean('is_done')->default(0);
+            $table->date('tgl_selesai')->nullable();
+            $table->string('berkas')->nullable();
+            $table->string('berkas_drive_id')->nullable();
+            $table->string('berkas_url')->nullable();
+            $table->string('berkas_storage')->nullable();
+            $table->string('link')->nullable();
+            $table->unsignedBigInteger('tim_kerja_id')->nullable();
+            $table->unsignedBigInteger('project_id')->nullable();
+            $table->unsignedBigInteger('kegiatan_utama_id')->nullable();
+            $table->string('source')->nullable();
+            $table->string('external_id')->nullable();
+            $table->timestamps();
+        });
+
+        foreach (['master_tim_kerja', 'master_project', 'master_kegiatan_utama'] as $master) {
+            Schema::create($master, function (Blueprint $table) {
+                $table->id();
+                $table->string('nama_tim_kerja')->nullable();
+                $table->string('nama_project')->nullable();
+                $table->string('nama_kegiatan_utama')->nullable();
+                $table->unsignedBigInteger('tim_kerja_id')->nullable();
+                $table->unsignedBigInteger('project_id')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        $this->admin = User::forceCreate([
+            'id' => 1, 'fullname' => 'Admin', 'username' => 'admin',
+            'email' => 'admin@example.test', 'password' => bcrypt('rahasia'),
+            'nip' => '199001012015011001', 'no_hp' => '080000000001',
+        ]);
+        $this->employee = User::forceCreate([
+            'id' => 2, 'fullname' => 'Pegawai', 'username' => 'pegawai',
+            'email' => 'pegawai@example.test', 'password' => bcrypt('rahasia'),
+            'nip' => '199202022015022002', 'no_hp' => '080000000002',
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_admin_bisa_tambah_banyak_dan_hapus_hari_libur(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin-settings.holidays.store'), [
+                'daftar' => "2027-01-01 Tahun Baru Masehi\n2027-03-19 Cuti Bersama",
+            ])
+            ->assertRedirect(route('admin-settings.index'));
+
+        $this->assertSame(2, Holiday::count());
+
+        // Tanggal yang sama dilewati, tidak dobel.
+        $this->actingAs($this->admin)
+            ->post(route('admin-settings.holidays.store'), [
+                'tanggal' => '2027-01-01', 'nama' => 'Nama Lain',
+            ]);
+        $this->assertSame(2, Holiday::count());
+        $this->assertSame('Tahun Baru Masehi',
+            Holiday::whereDate('tanggal', '2027-01-01')->value('nama'));
+
+        $id = Holiday::whereDate('tanggal', '2027-03-19')->value('id');
+        $this->actingAs($this->admin)
+            ->delete(route('admin-settings.holidays.destroy', $id));
+        $this->assertSame(1, Holiday::count());
+    }
+
+    public function test_bukan_admin_ditolak(): void
+    {
+        $this->actingAs($this->employee)
+            ->post(route('admin-settings.holidays.store'), [
+                'tanggal' => '2027-01-01', 'nama' => 'Tahun Baru',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($this->employee)
+            ->post(route('admin-settings.holidays.import.preview'), ['tahun_impor' => 2027])
+            ->assertForbidden();
+    }
+
+    public function test_helper_libur_akhir_pekan_dan_terdaftar(): void
+    {
+        Holiday::create(['tanggal' => '2027-01-01', 'nama' => 'Tahun Baru Masehi']);
+
+        $this->assertTrue(HariLibur::apakahLibur('2027-01-01'));   // Jumat, terdaftar
+        $this->assertTrue(HariLibur::apakahLibur('2027-01-02'));   // Sabtu
+        $this->assertTrue(HariLibur::apakahLibur('2027-01-03'));   // Minggu
+        $this->assertFalse(HariLibur::apakahLibur('2027-01-04'));  // Senin kerja
+        $this->assertSame('Tahun Baru Masehi', HariLibur::namaLibur('2027-01-01'));
+    }
+
+    public function test_parser_api_hanya_libur_nasional_dan_normalisasi_tanggal(): void
+    {
+        $daftar = HariLibur::parseApiResponse([
+            ['holiday_date' => '2027-01-1', 'holiday_name' => 'Tahun Baru Masehi', 'is_national_holiday' => true],
+            ['holiday_date' => '2027-03-18', 'holiday_name' => 'Hari Saraswati', 'is_national_holiday' => false],
+            ['holiday_date' => '2026-12-25', 'holiday_name' => 'Natal', 'is_national_holiday' => true],
+            ['format' => 'lain'],
+        ], 2027);
+
+        $this->assertSame(
+            [['tanggal' => '2027-01-01', 'nama' => 'Tahun Baru Masehi']],
+            $daftar
+        );
+        $this->assertSame([], HariLibur::parseApiResponse('bukan array', 2027));
+    }
+
+    public function test_impor_api_pratinjau_lalu_konfirmasi_tidak_menimpa(): void
+    {
+        Holiday::create(['tanggal' => '2027-01-01', 'nama' => 'Edit Manual Admin']);
+
+        Http::fake([
+            '*' => Http::response([
+                ['holiday_date' => '2027-01-1', 'holiday_name' => 'Tahun Baru Masehi', 'is_national_holiday' => true],
+                ['holiday_date' => '2027-08-17', 'holiday_name' => 'Hari Proklamasi Kemerdekaan RI', 'is_national_holiday' => true],
+            ], 200),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin-settings.holidays.import.preview'), ['tahun_impor' => 2027])
+            ->assertRedirect(route('admin-settings.index'));
+        $this->assertSame(1, Holiday::count()); // pratinjau belum menyimpan
+
+        $this->actingAs($this->admin)
+            ->post(route('admin-settings.holidays.import.confirm'))
+            ->assertRedirect(route('admin-settings.index'));
+
+        $this->assertSame(2, Holiday::count());
+        $this->assertSame('Edit Manual Admin',
+            Holiday::whereDate('tanggal', '2027-01-01')->value('nama'));
+        $this->assertSame('api',
+            Holiday::whereDate('tanggal', '2027-08-17')->value('sumber'));
+    }
+
+    public function test_reminder_kegiatan_tidak_dikirim_saat_libur_dan_dikirim_hari_kerja(): void
+    {
+        Queue::fake();
+        Holiday::create(['tanggal' => '2027-01-01', 'nama' => 'Tahun Baru Masehi']);
+
+        // Reminder jatuh tempo Jumat 1 Jan 2027 08:00 (hari libur terdaftar).
+        DB::table('daily_activity')->insert([
+            'nip' => $this->employee->nip,
+            'kegiatan' => 'Kegiatan uji',
+            'keterangan' => 'uji',
+            'tgl' => '2027-01-01',
+            'is_reminded' => 1,
+            'reminder_at' => '2027-01-01 08:00:00',
+        ]);
+
+        Carbon::setTestNow('2027-01-01 08:00:00');
+        $this->artisan('send-activity-reminders')->assertExitCode(0);
+        Queue::assertNothingPushed();
+
+        // Hari kerja berikutnya reminder yang sama terkirim.
+        DB::table('daily_activity')->update(['reminder_at' => '2027-01-04 08:00:00']);
+        Carbon::setTestNow('2027-01-04 08:00:00');
+        $this->artisan('send-activity-reminders')->assertExitCode(0);
+        Queue::assertPushed(\App\Jobs\SendReminderActivityJob::class, 1);
+    }
+
+    public function test_store_sakit_tanpa_master_berhasil_dan_nama_terisi_otomatis(): void
+    {
+        $this->actingAs($this->employee)
+            ->post(route('act.store'), [
+                'wfo_wfh' => 'Sakit',
+                'jenis_kegiatan' => 'UTAMA',
+                'kegiatan' => '',
+                'tgl' => '2027-01-04',
+            ])
+            ->assertRedirect(route('act.index'));
+
+        $row = DB::table('daily_activity')->first();
+        $this->assertSame('Sakit', $row->kegiatan);
+        $this->assertNull($row->tim_kerja_id);
+    }
+
+    public function test_store_utama_normal_tetap_wajib_master(): void
+    {
+        $this->actingAs($this->employee)
+            ->post(route('act.store'), [
+                'wfo_wfh' => 'WFO',
+                'jenis_kegiatan' => 'UTAMA',
+                'kegiatan' => 'Kerja biasa',
+                'tgl' => '2027-01-04',
+            ])
+            ->assertSessionHasErrors(['tim_kerja_id', 'project_id', 'kegiatan_utama_id']);
+
+        $this->assertSame(0, DB::table('daily_activity')->count());
+    }
+
+    public function test_api_cuti_tanpa_master_berhasil(): void
+    {
+        \Laravel\Sanctum\Sanctum::actingAs($this->employee, ['activities:create']);
+
+        $this->postJson('/api/v1/activities', [
+            'wfo_wfh' => 'Cuti',
+            'jenis_kegiatan' => 'UTAMA',
+            'tgl' => '2027-01-04',
+        ])->assertCreated();
+
+        $row = DB::table('daily_activity')->first();
+        $this->assertSame('Cuti', $row->kegiatan);
+        $this->assertNull($row->tim_kerja_id);
+    }
+}

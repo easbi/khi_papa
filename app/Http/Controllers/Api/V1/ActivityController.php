@@ -74,8 +74,14 @@ class ActivityController extends Controller
 
         $user = $request->user();
 
+        // Sakit/Cuti/Izin: nama kegiatan terisi otomatis dari statusnya.
+        $tidakBekerja = \App\Helpers\Kehadiran::apakahTidakBekerja($request->input('wfo_wfh'));
+        if ($tidakBekerja && ! trim((string) $request->input('kegiatan'))) {
+            $request->merge(['kegiatan' => $request->input('wfo_wfh')]);
+        }
+
         $validated = $request->validate([
-            'wfo_wfh' => ['required', Rule::in(['WFO', 'WFH', 'WFA', 'Lembur', 'Adhoc', 'TL', 'Lainnya'])],
+            'wfo_wfh' => ['required', Rule::in(['WFO', 'WFH', 'WFA', 'Lembur', 'Adhoc', 'TL', 'Sakit', 'Cuti', 'Izin', 'Lainnya'])],
             'jenis_kegiatan' => ['required', Rule::in(['UTAMA', 'TAMBAHAN'])],
             'kegiatan' => 'required|string|max:1000',
             'keterangan' => 'nullable|string|max:5000',
@@ -93,8 +99,8 @@ class ActivityController extends Controller
 
         $isUtama = $validated['jenis_kegiatan'] === 'UTAMA';
 
-        // Sama seperti web: user id 2 boleh UTAMA tanpa master.
-        if ($isUtama && $user->id != 2) {
+        // Sama seperti web: user id 2 dan status Sakit/Cuti/Izin boleh UTAMA tanpa master.
+        if ($isUtama && $user->id != 2 && ! $tidakBekerja) {
             $missing = [];
             foreach (['tim_kerja_id', 'project_id', 'kegiatan_utama_id'] as $field) {
                 if (empty($validated[$field])) {
@@ -159,9 +165,9 @@ class ActivityController extends Controller
             'is_reminded' => 0,
             'reminder_at' => null,
             // TAMBAHAN tidak menyimpan master, sama seperti form web.
-            'tim_kerja_id' => $isUtama ? ($validated['tim_kerja_id'] ?? null) : null,
-            'project_id' => $isUtama ? ($validated['project_id'] ?? null) : null,
-            'kegiatan_utama_id' => $isUtama ? ($validated['kegiatan_utama_id'] ?? null) : null,
+            'tim_kerja_id' => ($isUtama && ! $tidakBekerja) ? ($validated['tim_kerja_id'] ?? null) : null,
+            'project_id' => ($isUtama && ! $tidakBekerja) ? ($validated['project_id'] ?? null) : null,
+            'kegiatan_utama_id' => ($isUtama && ! $tidakBekerja) ? ($validated['kegiatan_utama_id'] ?? null) : null,
         ];
 
         if ($hasSourceColumns) {

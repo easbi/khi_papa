@@ -124,10 +124,25 @@
                                             <option value="TL"
                                                 {{ isset($activity) && $activity->wfo_wfh == 'TL' ? 'selected' : '' }}>Tugas
                                                 Luar</option>
+                                            <option value="Sakit"
+                                                {{ isset($activity) && $activity->wfo_wfh == 'Sakit' ? 'selected' : '' }}>
+                                                Sakit</option>
+                                            <option value="Cuti"
+                                                {{ isset($activity) && $activity->wfo_wfh == 'Cuti' ? 'selected' : '' }}>
+                                                Cuti</option>
+                                            <option value="Izin"
+                                                {{ isset($activity) && $activity->wfo_wfh == 'Izin' ? 'selected' : '' }}>
+                                                Izin</option>
                                             <option value="Lainnya"
                                                 {{ isset($activity) && $activity->wfo_wfh == 'Lainnya' ? 'selected' : '' }}>
-                                                Lainnya (Cuti, Sakit, Izin)</option>
+                                                Lainnya</option>
                                         </select>
+                                    </div>
+
+                                    <div class="alert alert-info" id="catatan-tidak-bekerja" style="display:none">
+                                        Status sakit/cuti/izin: tim kerja, project, dan kegiatan utama
+                                        tidak perlu diisi. Nama kegiatan boleh dikosongkan, akan terisi
+                                        otomatis dari statusnya.
                                     </div>
 
                                     @if (Auth::user()->id == 2)
@@ -502,8 +517,11 @@
             form.addEventListener('submit', function(e) {
                 const selectedJenisKegiatan = jenisKegiatan.value;
 
-                // Validasi jika "Pekerjaan Utama" dipilih
-                if (selectedJenisKegiatan === 'UTAMA') {
+                const tidakBekerja = ['Sakit', 'Cuti', 'Izin'].includes(
+                    document.getElementById('wfo_wfh').value);
+
+                // Validasi jika "Pekerjaan Utama" dipilih (kecuali sakit/cuti/izin)
+                if (selectedJenisKegiatan === 'UTAMA' && !tidakBekerja) {
                     const timKerja = document.getElementById('tim_kerja_id').value;
                     const project = document.getElementById('project').value;
                     const kegiatanUtama = document.getElementById('kegiatan_utama').value;
@@ -519,7 +537,7 @@
 
                 // Validasi aturan fitur berulang
                 const isRepeated = document.getElementById('is_repeated').checked;
-                if (isRepeated) {
+                if (isRepeated && !tidakBekerja) {
                     const kegiatanName = (document.getElementById('kegiatan').value || '').toString();
                     const containsPelatihan = kegiatanName.toLowerCase().includes('pelatihan');
 
@@ -572,33 +590,43 @@
                 }
             });
 
-            // Fungsi untuk menampilkan atau menyembunyikan field berdasarkan pilihan "Jenis Kegiatan"
-            jenisKegiatan.addEventListener('change', function() {
-                if (jenisKegiatan.value === 'UTAMA') {
-                    // Wajib diisi
-                    timKerjaField.style.display = 'block';
-                    projectField.style.display = 'block';
-                    kegiatanUtamaField.style.display = 'block';
-
-                    // Tambahkan atribut required
-                    document.getElementById('tim_kerja_id').setAttribute('required', 'required');
-                    document.getElementById('project').setAttribute('required', 'required');
-                    document.getElementById('kegiatan_utama').setAttribute('required', 'required');
-                } else if (jenisKegiatan.value === 'TAMBAHAN') {
-                    // Tidak wajib diisi
-                    timKerjaField.style.display = 'none';
-                    projectField.style.display = 'none';
-                    kegiatanUtamaField.style.display = 'none';
-
-                    // Hapus atribut required
-                    document.getElementById('tim_kerja_id').removeAttribute('required');
-                    document.getElementById('project').removeAttribute('required');
-                    document.getElementById('kegiatan_utama').removeAttribute('required');
+            // Sakit/Cuti/Izin: master disembunyikan, nama kegiatan tidak wajib.
+            const wfoWfh = document.getElementById('wfo_wfh');
+            const catatanTidakBekerja = document.getElementById('catatan-tidak-bekerja');
+            function segarkanMaster() {
+                const tidakBekerja = ['Sakit', 'Cuti', 'Izin'].includes(wfoWfh.value);
+                catatanTidakBekerja.style.display = tidakBekerja ? 'block' : 'none';
+                const namaKegiatan = document.getElementById('kegiatan');
+                if (tidakBekerja) {
+                    namaKegiatan.removeAttribute('required');
+                    namaKegiatan.placeholder = 'Boleh kosong, terisi otomatis: ' + wfoWfh.value;
+                } else {
+                    namaKegiatan.setAttribute('required', 'required');
+                    namaKegiatan.placeholder = '';
                 }
-            });
+                if (tidakBekerja || !jenisKegiatan || jenisKegiatan.value !== 'UTAMA') {
+                    if (timKerjaField) timKerjaField.style.display = 'none';
+                    if (projectField) projectField.style.display = 'none';
+                    if (kegiatanUtamaField) kegiatanUtamaField.style.display = 'none';
+                    ['tim_kerja_id', 'project', 'kegiatan_utama'].forEach(function(id) {
+                        const el = document.getElementById(id);
+                        if (el) el.removeAttribute('required');
+                    });
+                    return;
+                }
+                timKerjaField.style.display = 'block';
+                projectField.style.display = 'block';
+                kegiatanUtamaField.style.display = 'block';
+                document.getElementById('tim_kerja_id').setAttribute('required', 'required');
+                document.getElementById('project').setAttribute('required', 'required');
+                document.getElementById('kegiatan_utama').setAttribute('required', 'required');
+            }
+            wfoWfh.addEventListener('change', segarkanMaster);
+
+            if (jenisKegiatan) jenisKegiatan.addEventListener('change', segarkanMaster);
 
             // Trigger initial state
-            jenisKegiatan.dispatchEvent(new Event('change'));
+            segarkanMaster();
         });
     </script>
 

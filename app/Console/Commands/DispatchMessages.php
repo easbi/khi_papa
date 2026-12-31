@@ -31,6 +31,12 @@ class DispatchMessages extends Command
      */
     public function handle()
     {
+        // Hari libur (Sabtu-Minggu / daftar di Pengaturan Admin):
+        // notifikasi WA terjadwal tidak dikirim.
+        if (\App\Helpers\HariLibur::apakahLibur()) {
+            $this->info('Hari libur, notifikasi WA tidak dikirim.');
+            return Command::SUCCESS;
+        }
         $bulan = date('m');
         $tahun = date('Y');
         $today = Carbon::today();
@@ -245,7 +251,13 @@ class DispatchMessages extends Command
                 ->whereDate('tgl', $today)
                 ->count();
 
-            if ($todayActivity == 0) {
+            // Sudah mencatat Sakit/Cuti/Izin hari ini: jangan diingatkan.
+            $tidakBekerjaHariIni = Activity::where('nip', $user->nip)
+                ->whereDate('tgl', $today)
+                ->whereIn('wfo_wfh', \App\Helpers\Kehadiran::TIDAK_BEKERJA)
+                ->exists();
+
+            if ($todayActivity == 0 && ! $tidakBekerjaHariIni) {
                 $narrative = str_replace(':missed', $user->missed_days, $story['narrative']);
 
                 $message = "💬 *Notifikasi Aplikasi KHI*\n"

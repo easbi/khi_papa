@@ -796,6 +796,12 @@ class ActivitiesController extends Controller
         $tglMulai = Carbon::createFromFormat('Y-m-d', $request->tgl);
         $tglendLoop = $request->tgl_akhir ? Carbon::createFromFormat('Y-m-d', $request->tgl_akhir) : $tglMulai;
 
+        // Sakit/Cuti/Izin: nama kegiatan terisi otomatis dari statusnya.
+        $tidakBekerja = \App\Helpers\Kehadiran::apakahTidakBekerja($request->wfo_wfh);
+        if ($tidakBekerja && ! trim((string) $request->kegiatan)) {
+            $request->merge(['kegiatan' => $request->wfo_wfh]);
+        }
+
         $request->validate([
             'wfo_wfh' => 'required',
             'jenis_kegiatan' => 'required',
@@ -807,8 +813,9 @@ class ActivitiesController extends Controller
             'reminder_time' => 'nullable|date_format:H:i',
         ]);
 
-        // Server-side: validasi kegiatan berulang (tidak berubah)
-        if ($request->is_repeated == '1') {
+        // Server-side: validasi kegiatan berulang (tidak berubah).
+        // Sakit/Cuti/Izin berulang tidak dibatasi 3 hari (cuti bisa panjang).
+        if ($request->is_repeated == '1' && ! $tidakBekerja) {
             if (!$request->tgl_akhir) {
                 return back()->withErrors([
                     'tgl_akhir' => 'Tanggal akhir wajib diisi untuk kegiatan berulang.'
@@ -865,7 +872,7 @@ class ActivitiesController extends Controller
         // ============================================================
         // [GDRIVE] 
         // ============================================================
-        if (Auth::user()->id == 2 || $request->jenis_kegiatan == 'TAMBAHAN') {
+        if (Auth::user()->id == 2 || $request->jenis_kegiatan == 'TAMBAHAN' || $tidakBekerja) {
             $data = [
                 'nip' => Auth::user()->nip,
                 'wfo_wfh' => $request->wfo_wfh,

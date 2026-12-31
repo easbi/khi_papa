@@ -17,6 +17,12 @@ class SendNotifLeaderMonthlyReport extends Command
 
     public function handle()
     {
+        // Hari libur (Sabtu-Minggu / daftar di Pengaturan Admin):
+        // notifikasi WA terjadwal tidak dikirim.
+        if (\App\Helpers\HariLibur::apakahLibur()) {
+            $this->info('Hari libur, notifikasi WA tidak dikirim.');
+            return Command::SUCCESS;
+        }
         $lastMonth = Carbon::now()->subMonth();
         $monthName = $lastMonth->translatedFormat('F Y');
         $startDate = $lastMonth->startOfMonth()->format('Y-m-d');

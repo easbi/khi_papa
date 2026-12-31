@@ -86,4 +86,117 @@
         </div>
     </div>
 </div>
+
+<div class="row">
+    <div class="col-lg-8 col-md-12">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Manajemen Hari Libur</h6>
+            </div>
+            <div class="card-body">
+                <p>
+                    <small class="text-muted">
+                        Notifikasi WA terjadwal (pengingat belum isi kegiatan, reminder
+                        kegiatan, laporan bulanan pimpinan) <strong>tidak dikirim</strong>
+                        pada Sabtu-Minggu dan tanggal di daftar ini. Daftar di sini adalah
+                        sumber kebenaran; API hanya membantu mengisi dan tidak pernah
+                        menimpa yang sudah ada. Cuti bersama dan perubahan SKB tetap
+                        ditambah manual di sini. Ucapan ulang tahun dan WA penugasan
+                        tetap berjalan seperti biasa.
+                    </small>
+                </p>
+
+                @unless ($tabelLiburSiap)
+                    <div class="alert alert-warning" role="alert">
+                        Tabel hari libur belum ada di server. Jalankan migrasi dulu.
+                        Selama belum termigrasi, hanya Sabtu-Minggu yang dianggap libur.
+                    </div>
+                @endunless
+
+                <form method="POST" action="{{ route('admin-settings.holidays.import.preview') }}" class="form-inline mb-3">
+                    @csrf
+                    <label class="mr-2" for="tahun-impor">Ambil hari libur nasional dari API, tahun</label>
+                    <input type="number" class="form-control mr-2" id="tahun-impor" name="tahun_impor"
+                        value="{{ old('tahun_impor', $tahunBerjalan + 1) }}" min="2020" max="2100" style="width:110px">
+                    <button type="submit" class="btn btn-primary" {{ $tabelLiburSiap ? '' : 'disabled' }}>
+                        Ambil dari API
+                    </button>
+                </form>
+
+                @if (!empty($pratinjauImpor))
+                    <div class="alert alert-info" role="alert">
+                        Pratinjau impor tahun {{ $pratinjauImpor['tahun'] }}:
+                        {{ collect($pratinjauImpor['daftar'])->where('sudah_ada', false)->count() }} akan ditambahkan,
+                        {{ collect($pratinjauImpor['daftar'])->where('sudah_ada', true)->count() }} sudah ada dan tidak ditimpa.
+                        <ul class="mb-2 mt-2">
+                            @foreach ($pratinjauImpor['daftar'] as $item)
+                                <li>
+                                    {{ \Carbon\Carbon::parse($item['tanggal'])->isoFormat('dddd, D MMMM YYYY') }}
+                                    - {{ $item['nama'] }}
+                                    @if ($item['sudah_ada']) <span class="badge badge-secondary">sudah ada</span> @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        <form method="POST" action="{{ route('admin-settings.holidays.import.confirm') }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-success btn-sm">Ya, Simpan yang Baru</button>
+                        </form>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('admin-settings.holidays.store') }}">
+                    @csrf
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label for="libur-tanggal">Tanggal</label>
+                            <input type="date" class="form-control" id="libur-tanggal" name="tanggal" value="{{ old('tanggal') }}">
+                        </div>
+                        <div class="form-group col-md-8">
+                            <label for="libur-nama">Nama hari libur</label>
+                            <input type="text" class="form-control" id="libur-nama" name="nama"
+                                value="{{ old('nama') }}" placeholder="misal: Cuti Bersama Idul Fitri">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="libur-daftar">Atau tambah banyak sekaligus, satu baris satu tanggal</label>
+                        <textarea class="form-control" id="libur-daftar" name="daftar" rows="4"
+                            placeholder="2027-01-01 Tahun Baru Masehi&#10;2027-03-19 Cuti Bersama">{{ old('daftar') }}</textarea>
+                        <small class="text-muted">Format: tahun-bulan-tanggal, spasi, nama hari libur. Tanggal yang sudah ada dilewati.</small>
+                    </div>
+                    <button type="submit" class="btn btn-success" {{ $tabelLiburSiap ? '' : 'disabled' }}>Tambah Hari Libur</button>
+                </form>
+
+                <hr>
+                @if ($hariLibur->isEmpty())
+                    <p class="text-muted mb-0">Belum ada hari libur terdaftar. Sabtu-Minggu tetap dianggap libur.</p>
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr><th>Tanggal</th><th>Nama</th><th>Sumber</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($hariLibur as $libur)
+                                    <tr>
+                                        <td>{{ \Carbon\Carbon::parse($libur->tanggal)->isoFormat('dddd, D MMMM YYYY') }}</td>
+                                        <td>{{ $libur->nama }}</td>
+                                        <td>{{ $libur->sumber === 'api' ? 'API' : 'Manual' }}</td>
+                                        <td class="text-right">
+                                            <form method="POST" action="{{ route('admin-settings.holidays.destroy', $libur->id) }}"
+                                                onsubmit="return confirm('Hapus hari libur {{ addslashes($libur->nama) }}?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Hapus</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
