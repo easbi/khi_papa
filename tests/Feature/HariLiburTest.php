@@ -359,11 +359,58 @@ class HariLiburTest extends TestCase
 
         Carbon::setTestNow('2027-01-05 14:00:00');
         $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
-        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 1);
+        // Januari: laporan bulanan Desember + laporan tahunan 2026.
+        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 2);
 
         // Hari berikutnya tidak dobel.
         Carbon::setTestNow('2027-01-06 14:00:00');
         $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
-        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 1);
+        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, 2);
+    }
+
+    public function test_isi_pesan_laporan_bulanan_dan_tahunan_pimpinan(): void
+    {
+        Queue::fake();
+        User::forceCreate([
+            'id' => 3, 'fullname' => 'Pegawai Rajin', 'username' => 'rajin',
+            'email' => 'rajin@example.test', 'password' => bcrypt('rahasia'),
+            'nip' => '199303032015033003', 'no_hp' => '080000000003',
+        ]);
+        // Pegawai Rajin mengisi beberapa hari Desember 2026.
+        foreach (['2026-12-01', '2026-12-02', '2026-12-03'] as $tgl) {
+            DB::table('daily_activity')->insert([
+                'nip' => '199303032015033003', 'kegiatan' => 'Uji', 'tgl' => $tgl,
+            ]);
+        }
+
+        Carbon::setTestNow('2027-01-04 14:00:00');
+        $this->artisan('send-notif-leader-monthly-report')->assertExitCode(0);
+
+        $pesan = [];
+        Queue::assertPushed(\App\Jobs\SendMonthlyNotiftoLeaderJob::class, function ($job) use (&$pesan) {
+            foreach ((new \ReflectionObject($job))->getProperties() as $prop) {
+                $prop->setAccessible(true);
+                $nilai = $prop->getValue($job);
+                if (is_array($nilai) && isset($nilai['message'])) {
+                    $pesan[] = $nilai['message'];
+                }
+            }
+            return true;
+        });
+
+        $this->assertCount(2, $pesan);
+        // Bulanan dulu, tahunan sesudahnya.
+        $this->assertStringContainsString("Assalamu'alaikum", $pesan[0]);
+        $this->assertStringContainsString('Selamat siang, Bapak Kepala.', $pesan[0]);
+        $this->assertStringContainsString('Desember 2026', $pesan[0]);
+        $this->assertStringContainsString('bulan sebelumnya', $pesan[0]);
+        $this->assertStringContainsString('perlu pendampingan', $pesan[0]);
+        $this->assertStringNotContainsString('🚨', $pesan[0]);
+        $this->assertStringContainsString('laporan tahunan', $pesan[1]);
+        $this->assertStringContainsString('2026', $pesan[1]);
+        $this->assertStringContainsString('Triwulan 1:', $pesan[1]);
+        $this->assertStringContainsString('Triwulan 4:', $pesan[1]);
+        $this->assertStringContainsString('Pegawai paling rajin:', $pesan[1]);
+        $this->assertStringContainsString('https://sipalink.id/khi/act/monitoring', $pesan[1]);
     }
 }
