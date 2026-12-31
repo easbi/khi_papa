@@ -168,7 +168,6 @@
             <div class="filter-tombol">
                 <select id="pohon-peran" class="form-control form-control-sm" aria-label="Saring peran saya" title="Saring menurut peran saya di tim">
                     <option value="semua" selected>Semua tim</option>
-                    <option value="saya">Tim saya</option>
                     <option value="ketua">Saya ketua</option>
                     <option value="anggota">Saya anggota</option>
                 </select>
@@ -266,9 +265,8 @@
             if (!$sayaAnggota && $k->anggota->contains(fn($a) => $a->anggota_nip == Auth::user()->nip)) $sayaAnggota = true;
         }
     }
-    $timSaya = $sayaKetua || $sayaAnggota;
 @endphp
-<div class="pohon-kartu{{ $sayaKetua ? ' pohon-kartu-ketua' : '' }}" style="--aksen: {{ $aksenTim }}; --aksen-lembut: {{ $aksenLembutTim }}" data-tim-saya="{{ $timSaya ? '1' : '0' }}" data-saya-ketua="{{ $sayaKetua ? '1' : '0' }}" data-saya-anggota="{{ $sayaAnggota ? '1' : '0' }}" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
+<div class="pohon-kartu{{ $sayaKetua ? ' pohon-kartu-ketua' : '' }}" style="--aksen: {{ $aksenTim }}; --aksen-lembut: {{ $aksenLembutTim }}" data-saya-ketua="{{ $sayaKetua ? '1' : '0' }}" data-saya-anggota="{{ $sayaAnggota ? '1' : '0' }}" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
     <div class="pohon-kepala" data-toggle-kartu>
         <span class="pohon-inisial" aria-hidden="true">{{ $inisialTim }}</span>
         <div style="flex:1;min-width:0">
@@ -637,7 +635,6 @@
                 }
             });
             var cocokPeran = saringPeran === 'semua'
-                || (saringPeran === 'saya' && kartu.getAttribute('data-tim-saya') === '1')
                 || (saringPeran === 'ketua' && kartu.getAttribute('data-saya-ketua') === '1')
                 || (saringPeran === 'anggota' && kartu.getAttribute('data-saya-anggota') === '1');
             var tampilKartu = cocokPeran && (adaDiDalam || (!saringKosong && (q === '' || cocokKartu)));
