@@ -96,6 +96,14 @@
     .panel-chip form { display: inline; margin: 0; }
     .panel-chip button { background: none; border: none; color: #868e96; cursor: pointer; padding: 0 4px; font-size: 13px; }
     .panel-bahaya { color: #c4183c; }
+    .cek-anggota-list { max-height: 240px; overflow-y: auto; border: 1px solid #e1e5eb; border-radius: 10px; padding: 6px; margin-bottom: 10px; }
+    .cek-anggota-baris { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; margin: 0; cursor: pointer; font-size: 15px; }
+    .cek-anggota-baris:hover { background: #f5f6f8; }
+    .cek-anggota-baris input { width: 18px; height: 18px; flex: none; }
+    .cek-anggota-baris.sudah { color: #868e96; cursor: default; }
+    .cek-anggota-label { margin-left: auto; font-size: 11px; color: #868e96; background: #eef0f3; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+    .cek-anggota-alat { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .cek-anggota-alat .terpilih { margin-left: auto; color: #868e96; font-size: 13px; }
     @media (max-width: 767px) {
         .panel-kelola { top: auto; bottom: 0; left: 0; right: 0; width: 100vw; height: auto; max-height: 88vh;
             border-radius: 16px 16px 0 0; box-shadow: 0 -4px 24px rgba(0,0,0,.2); }
@@ -402,12 +410,28 @@
             @if ($tim->bolehUbah)
             <div class="panel-bagian">
                 <h6>Tambah anggota</h6>
-                <form method="POST" action="{{ route('assigntim.kelompok.anggota.store', $kegiatan->id) }}">
+                @php $nipAnggota = $kegiatan->anggota->pluck('anggota_nip'); @endphp
+                <form method="POST" action="{{ route('assigntim.kelompok.anggota.bulk', $kegiatan->id) }}" data-form-checklist>
                     @csrf
-                    <input type="text" class="form-control form-control-sm mb-2" list="daftar-pegawai"
-                           placeholder="Ketik nama pegawai…" data-pilih-pegawai="nip-anggota-{{ $kegiatan->id }}" autocomplete="off">
-                    <input type="hidden" name="anggota_nip" id="nip-anggota-{{ $kegiatan->id }}" required>
-                    <button class="btn btn-primary btn-sm" type="submit">Tambah anggota</button>
+                    <input type="text" class="form-control form-control-sm mb-2" placeholder="Cari nama pegawai…"
+                           data-cari-checklist autocomplete="off">
+                    <div class="cek-anggota-alat">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-pilih-semua>Pilih semua</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bersihkan>Bersihkan</button>
+                        <span class="terpilih" data-hitungan>0 terpilih</span>
+                    </div>
+                    <div class="cek-anggota-list">
+                        @foreach ($candidate as $pegawai)
+                        @php $sudah = $nipAnggota->contains($pegawai->nip); @endphp
+                        <label class="cek-anggota-baris{{ $sudah ? ' sudah' : '' }}" data-nama="{{ strtolower($pegawai->fullname) }}">
+                            <input type="checkbox" name="anggota_nips[]" value="{{ $pegawai->nip }}"
+                                   {{ $sudah ? 'checked disabled' : '' }}>
+                            <span>{{ $pegawai->fullname }}</span>
+                            @if ($sudah)<span class="cek-anggota-label">sudah anggota</span>@endif
+                        </label>
+                        @endforeach
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit" data-tombol-tambah disabled>Tambahkan anggota</button>
                 </form>
             </div>
             <div class="panel-bagian">
@@ -433,12 +457,6 @@
     @endforeach
 @endforeach
 </div>
-
-<datalist id="daftar-pegawai">
-    @foreach ($candidate as $pegawai)
-    <option value="{{ $pegawai->fullname }}" data-nip="{{ $pegawai->nip }}"></option>
-    @endforeach
-</datalist>
 
 @endsection
 
@@ -496,13 +514,34 @@
             if (panah) panah.textContent = buka ? '▾' : '▸';
         });
     });
-    document.querySelectorAll('[data-pilih-pegawai]').forEach(function (input) {
-        input.addEventListener('input', function () {
-            var tersembunyi = document.getElementById(input.getAttribute('data-pilih-pegawai'));
-            var cocok = Array.prototype.find.call(document.querySelectorAll('#daftar-pegawai option'),
-                function (o) { return o.value === input.value; });
-            tersembunyi.value = cocok ? cocok.getAttribute('data-nip') : '';
+    document.querySelectorAll('[data-form-checklist]').forEach(function (form) {
+        var kotak = form.querySelectorAll('input[type="checkbox"]:not(:disabled)');
+        var hitungan = form.querySelector('[data-hitungan]');
+        var tombol = form.querySelector('[data-tombol-tambah]');
+        function segarkanHitungan() {
+            var n = form.querySelectorAll('input[type="checkbox"]:checked:not(:disabled)').length;
+            hitungan.textContent = n + ' terpilih';
+            tombol.disabled = n === 0;
+            tombol.textContent = n === 0 ? 'Tambahkan anggota' : 'Tambahkan ' + n + ' anggota';
+        }
+        kotak.forEach(function (cb) { cb.addEventListener('change', segarkanHitungan); });
+        form.querySelector('[data-pilih-semua]').addEventListener('click', function () {
+            kotak.forEach(function (cb) {
+                if (cb.closest('.cek-anggota-baris').style.display !== 'none') cb.checked = true;
+            });
+            segarkanHitungan();
         });
+        form.querySelector('[data-bersihkan]').addEventListener('click', function () {
+            kotak.forEach(function (cb) { cb.checked = false; });
+            segarkanHitungan();
+        });
+        form.querySelector('[data-cari-checklist]').addEventListener('input', function () {
+            var q = this.value.trim().toLowerCase();
+            form.querySelectorAll('.cek-anggota-baris').forEach(function (baris) {
+                baris.style.display = (q === '' || baris.getAttribute('data-nama').indexOf(q) !== -1) ? '' : 'none';
+            });
+        });
+        segarkanHitungan();
     });
 
     function aturSemua(buka) {

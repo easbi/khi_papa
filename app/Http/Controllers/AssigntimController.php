@@ -266,6 +266,37 @@ class AssigntimController extends Controller
         return redirect()->route('assigntim.index', ['tahun' => $tahun])->with('success', 'Anggota ditambahkan.');
     }
 
+    /** Tambah banyak anggota sekaligus dari checklist panel kegiatan. */
+    public function tambahAnggotaBulk(Request $request, $kegiatanId)
+    {
+        $kegiatan = DB::table('master_kegiatan_utama')->where('id', $kegiatanId)->first();
+        abort_unless($kegiatan, 404);
+        $this->pastikanKetuaAtauAdmin($kegiatan->tim_kerja_id);
+        $request->validate([
+            'anggota_nips' => 'required|array|min:1',
+            'anggota_nips.*' => 'required|exists:users,nip',
+        ]);
+        $tahun = $this->tahunTim($kegiatan->tim_kerja_id);
+        $nips = collect($request->anggota_nips)->unique()->values();
+        $sudahAda = DB::table('master_assign_anggota')->where('kegiatan_utama_id', $kegiatan->id)
+            ->whereIn('anggota_nip', $nips)->pluck('anggota_nip');
+        $baru = $nips->diff($sudahAda);
+        DB::transaction(function () use ($kegiatan, $baru) {
+            foreach ($baru as $nip) {
+                DB::table('master_assign_anggota')->insert([
+                    'tim_kerja_id' => $kegiatan->tim_kerja_id, 'project_id' => $kegiatan->project_id,
+                    'kegiatan_utama_id' => $kegiatan->id, 'anggota_nip' => $nip,
+                    'created_by' => Auth::user()->id, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        });
+        $pesan = $baru->count() . ' anggota ditambahkan';
+        if ($sudahAda->count() > 0) {
+            $pesan .= ', ' . $sudahAda->count() . ' dilewati karena sudah anggota';
+        }
+        return redirect()->route('assigntim.index', ['tahun' => $tahun])->with('success', $pesan . '.');
+    }
+
     public function tambahKegiatan(Request $request, $projectId)
     {
         $project = DB::table('master_project')->where('id', $projectId)->first();
