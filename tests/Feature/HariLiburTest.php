@@ -443,4 +443,58 @@ class HariLiburTest extends TestCase
         (require database_path('migrations/2026_12_31_000005_create_jobs_table.php'))->up();
         $this->assertTrue(Schema::hasTable('jobs'));
     }
+
+    public function test_rem_global_wa_maksimal_satu_pesan_per_menit_lintas_jalur(): void
+    {
+        (require database_path('migrations/2026_12_31_000006_create_wa_gate_table.php'))->up();
+        $this->assertTrue(Schema::hasTable('wa_gate'));
+
+        Carbon::setTestNow('2027-01-04 13:00:00');
+
+        $buatJob = function () {
+            return new class
+            {
+                use \App\Jobs\Concerns\RemGlobalWa;
+                use \Illuminate\Queue\InteractsWithQueue;
+
+                public function klaim(): bool
+                {
+                    return $this->klaimSlotWa();
+                }
+            };
+        };
+
+        // Pesan pertama (mis. pengingat belum isi) langsung boleh.
+        $this->assertTrue($buatJob()->klaim());
+
+        // Pesan kedua dari jalur lain (mis. penugasan) di menit yang
+        // sama tidak hilang: dilepas kembali dengan delay 60 detik.
+        $kedua = $buatJob();
+        $kedua->job = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $kedua->job->shouldReceive('release')->once()->with(60);
+        $this->assertFalse($kedua->klaim());
+
+        // Pesan ketiga mengantre di slot berikutnya, 120 detik.
+        $ketiga = $buatJob();
+        $ketiga->job = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $ketiga->job->shouldReceive('release')->once()->with(120);
+        $this->assertFalse($ketiga->klaim());
+
+        // Sesudah slot terakhir lewat, pesan baru boleh langsung.
+        Carbon::setTestNow('2027-01-04 13:02:01');
+        $this->assertTrue($buatJob()->klaim());
+
+        Carbon::setTestNow();
+
+        // Semua jalur WA melewati gerbang yang sama.
+        foreach (['DailyReminder', 'SendReminderActivityJob', 'SendBirthdayReminderJob', 'SendWaPenugasan', 'SendMonthlyNotiftoLeaderJob'] as $job) {
+            $isi = file_get_contents(app_path("Jobs/{$job}.php"));
+            $this->assertStringContainsString('use RemGlobalWa;', $isi, $job);
+            $this->assertStringContainsString('klaimSlotWa()', $isi, $job);
+        }
+
+        // Laporan pimpinan ikut antrean database supaya rem bekerja.
+        $leader = file_get_contents(app_path('Console/Commands/SendNotifLeaderMonthlyReport.php'));
+        $this->assertStringContainsString("onConnection('database')", $leader);
+    }
 }

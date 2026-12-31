@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RemGlobalWa;
+
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -13,10 +15,11 @@ use Carbon\Carbon;
 class SendReminderActivityJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use RemGlobalWa;
 
     public $details;
     public $timeout = 20;
-    public $tries = 3;
+    public $tries = 10;
     public $backoff = [10, 30, 60]; // dalam detik
 
     /**
@@ -32,6 +35,10 @@ class SendReminderActivityJob implements ShouldQueue
      */
     public function handle(): void
     {
+        if (! $this->klaimSlotWa()) {
+            return;
+        }
+
         $token = env('API_WA_TOKEN');
         $curl = curl_init();
 

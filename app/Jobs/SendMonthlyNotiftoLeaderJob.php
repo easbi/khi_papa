@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RemGlobalWa;
+
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -13,10 +15,11 @@ use Carbon\Carbon;
 class SendMonthlyNotiftoLeaderJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use RemGlobalWa;
 
     public $details;
     public $timeout = 30;
-    public $tries = 2;
+    public $tries = 10;
 
     public function __construct($details)
     {
@@ -25,6 +28,10 @@ class SendMonthlyNotiftoLeaderJob implements ShouldQueue
 
     public function handle(): void
     {
+        if (! $this->klaimSlotWa()) {
+            return;
+        }
+
         $token = env('API_WA_TOKEN');
         $curl = curl_init();
 

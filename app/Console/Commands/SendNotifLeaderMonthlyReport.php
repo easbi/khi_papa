@@ -89,7 +89,7 @@ class SendNotifLeaderMonthlyReport extends Command
             'no_hp' => $supervisorPhone,
         ];
 
-        dispatch(new SendMonthlyNotiftoLeaderJob($details));
+        dispatch(new SendMonthlyNotiftoLeaderJob($details))->onConnection('database');
 
 
         $this->info('Monthly KHI report queued successfully');

@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RemGlobalWa;
+
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,6 +17,9 @@ use DB;
 class SendWaPenugasan implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use RemGlobalWa;
+
+    public $tries = 10;
 
     public $details;
 
@@ -35,6 +40,10 @@ class SendWaPenugasan implements ShouldQueue
      */
     public function handle()
     {
+        if (! $this->klaimSlotWa()) {
+            return;
+        }
+
         $token = env('API_WA_TOKEN');
         $curl = curl_init();
 

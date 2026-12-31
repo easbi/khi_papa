@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RemGlobalWa;
+
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -13,6 +15,9 @@ use Illuminate\Support\Facades\Log;
 class DailyReminder implements ShouldQueue, ShouldBeUnique
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use RemGlobalWa;
+
+    public $tries = 10;
 
     public $details;
     public $timeout = 20;
@@ -32,6 +37,10 @@ class DailyReminder implements ShouldQueue, ShouldBeUnique
 
     public function handle(): void
     {
+        if (! $this->klaimSlotWa()) {
+            return;
+        }
+
         $noHp     = $this->details['no_hp'] ?? '-';
         $fullname = $this->details['fullname'] ?? '-';
         $message  = $this->details['message'] ?? '';
