@@ -81,6 +81,65 @@
 </div>
 <!-- End Tren Kerajinan Pengisian -->
 
+<!-- Grafik Tambahan Monitoring -->
+<div class="row">
+    <div class="col-12 col-md-6">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Sebaran Keaktifan Pegawai</h6>
+                <small class="text-muted">Jumlah pegawai per rentang persentase keaktifan bulan terpilih. Hitungannya sama dengan tren di atas: hari kerja Senin&ndash;Jumat dikurangi hari libur terdaftar, maksimal 100%.</small>
+            </div>
+            <div class="card-body">
+                <div style="position:relative;height:280px;max-height:60vh;">
+                    <canvas id="grafikSebaran"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Pola Hari Kosong</h6>
+                <small class="text-muted">Rata-rata persentase pegawai yang tidak mengisi per hari pada bulan terpilih. Hari libur terdaftar tidak dihitung; sakit/cuti/izin terhitung mengisi.</small>
+            </div>
+            <div class="card-body">
+                <div style="position:relative;height:280px;max-height:60vh;">
+                    <canvas id="grafikPolaHari"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-12 col-md-6">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Keaktifan per Tim Kerja</h6>
+                <small class="text-muted">Rata-rata persentase keaktifan anggota tim bulan terpilih, urut dari yang terendah. Anggota diambil dari alokasi tahun terpilih; pegawai yang masuk beberapa tim dihitung di tiap timnya. Garis putus-putus adalah target 80%.</small>
+            </div>
+            <div class="card-body">
+                <div style="position:relative;height:280px;max-height:60vh;">
+                    <canvas id="grafikTim"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Kelengkapan Bukti Kegiatan</h6>
+                <small class="text-muted">Persentase kegiatan yang punya bukti berkas atau link dari seluruh kegiatan per bulan, 12 bulan terakhir sampai bulan terpilih.</small>
+            </div>
+            <div class="card-body">
+                <div style="position:relative;height:280px;max-height:60vh;">
+                    <canvas id="grafikBukti"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Grafik Tambahan Monitoring -->
+
 <!-- Default Light Table -->
 <div class="row">
 	<div class="col">
@@ -203,6 +262,164 @@
           }
         }
       });
+    }
+
+    // Empat grafik tambahan; semua datanya dari filter bulan/tahun
+    // yang sama dengan tren di atas.
+    if (typeof Chart !== 'undefined') {
+      var sumbuPersen = function () {
+        return {
+          yAxes: [{
+            ticks: { min: 0, max: 100, stepSize: 20, callback: function (v) { return v + '%'; } }
+          }]
+        };
+      };
+      var tooltipPersen = function (item, data) {
+        var v = data.datasets[item.datasetIndex].data[item.index];
+        return data.datasets[item.datasetIndex].label + ': ' + (v === null ? '-' : v + '%');
+      };
+
+      var canvasSebaran = document.getElementById('grafikSebaran');
+      if (canvasSebaran) {
+        new Chart(canvasSebaran.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['90-100%', '80-89%', '60-79%', '<60%'],
+            datasets: [{
+              label: 'Pegawai',
+              data: @json($grafikMonitoring['sebaran'] ?? [0, 0, 0, 0]),
+              backgroundColor: ['#28a745', '#0069d9', '#d97706', '#dc3545']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: { display: false },
+            tooltips: {
+              callbacks: {
+                label: function (item, data) {
+                  return data.datasets[item.datasetIndex].data[item.index] + ' orang';
+                }
+              }
+            },
+            scales: {
+              yAxes: [{
+                ticks: {
+                  beginAtZero: true,
+                  callback: function (v) { return Math.floor(v) === v ? v : ''; }
+                }
+              }]
+            }
+          }
+        });
+      }
+
+      var canvasPolaHari = document.getElementById('grafikPolaHari');
+      if (canvasPolaHari) {
+        new Chart(canvasPolaHari.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'],
+            datasets: [{
+              label: 'Pegawai tidak mengisi',
+              data: @json($grafikMonitoring['polaHari'] ?? []),
+              backgroundColor: 'rgba(220, 53, 69, 0.75)'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: { display: false },
+            tooltips: { callbacks: { label: tooltipPersen } },
+            scales: sumbuPersen()
+          }
+        });
+      }
+
+      var canvasTim = document.getElementById('grafikTim');
+      if (canvasTim) {
+        var timLabel = @json($grafikMonitoring['tim']['label'] ?? []);
+        var timNilai = @json($grafikMonitoring['tim']['nilai'] ?? []);
+        var timAnggota = @json($grafikMonitoring['tim']['anggota'] ?? []);
+        new Chart(canvasTim.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: timLabel,
+            datasets: [
+              {
+                label: 'Rata-rata keaktifan (%)',
+                data: timNilai,
+                backgroundColor: timNilai.map(function (v) {
+                  if (v === null) { return '#adb5bd'; }
+                  if (v >= 80) { return '#28a745'; }
+                  if (v >= 60) { return '#d97706'; }
+                  return '#dc3545';
+                })
+              },
+              {
+                label: 'Target 80%',
+                type: 'line',
+                data: timLabel.map(function () { return 80; }),
+                borderColor: '#0069d9',
+                borderDash: [6, 6],
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            tooltips: {
+              callbacks: {
+                label: function (item, data) {
+                  var teks = tooltipPersen(item, data);
+                  if (item.datasetIndex === 0 && timAnggota[item.index] !== undefined) {
+                    teks += ' (' + timAnggota[item.index] + ' anggota)';
+                  }
+                  return teks;
+                }
+              }
+            },
+            scales: {
+              xAxes: [{
+                ticks: { autoSkip: false, maxRotation: 45, minRotation: 0 }
+              }],
+              yAxes: [{
+                ticks: { min: 0, max: 100, stepSize: 20, callback: function (v) { return v + '%'; } }
+              }]
+            }
+          }
+        });
+      }
+
+      var canvasBukti = document.getElementById('grafikBukti');
+      if (canvasBukti) {
+        new Chart(canvasBukti.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: @json($grafikMonitoring['bukti']['label'] ?? []),
+            datasets: [{
+              label: 'Kegiatan berbukti (%)',
+              data: @json($grafikMonitoring['bukti']['nilai'] ?? []),
+              borderColor: '#0f766e',
+              backgroundColor: 'rgba(15, 118, 110, 0.12)',
+              pointBackgroundColor: '#0f766e',
+              pointRadius: 3,
+              lineTension: 0.25,
+              fill: true,
+              spanGaps: false
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: { display: false },
+            tooltips: { callbacks: { label: tooltipPersen } },
+            scales: sumbuPersen()
+          }
+        });
+      }
     }
   } );
 </script>

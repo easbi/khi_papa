@@ -1687,8 +1687,9 @@ class ActivitiesController extends Controller
             ->values();
 
         $trenKerajinan = $this->trenKerajinan($bulan, $tahun);
+        $grafikMonitoring = $this->grafikMonitoring($bulan, $tahun);
 
-        return view('dailyactivity.monitoring', compact('rankTodayEmployees', 'months', 'years', 'bulan', 'tahun', 'trenKerajinan'))
+        return view('dailyactivity.monitoring', compact('rankTodayEmployees', 'months', 'years', 'bulan', 'tahun', 'trenKerajinan', 'grafikMonitoring'))
             ->with('i', (request()->input('page', 1) - 1) * 5);
     }
 
@@ -1773,6 +1774,216 @@ class ActivitiesController extends Controller
         }
 
         return ['label' => $label, 'nilai' => $nilai];
+    }
+
+    /**
+     * Empat grafik tambahan halaman monitoring, digerakkan filter
+     * bulan/tahun yang sama dengan tren kerajinan:
+     * 1. sebaran pegawai per rentang persentase keaktifan,
+     * 2. rata-rata keaktifan per tim kerja (anggota dari alokasi
+     *    master_assign_anggota tahun terpilih; pegawai yang masuk
+     *    beberapa tim dihitung di tiap timnya),
+     * 3. kelengkapan bukti (berkas/link) 12 bulan terakhir,
+     * 4. pola hari kosong Senin-Jumat.
+     * Pegawai yang dihitung (pengecualian id yang sama), hari kerja
+     * (Senin-Jumat dikurangi hari libur terdaftar, bulan berjalan
+     * dihitung sampai hari ini) dan cap 100% sama seperti
+     * trenKerajinan()/laporan pimpinan. Sakit/cuti/izin tersimpan
+     * sebagai baris kegiatan, jadi terhitung mengisi. Bulan yang
+     * belum berjalan nilainya kosong/null. Query dibatasi beberapa
+     * query agregat, tanpa query per pegawai/per tim.
+     */
+    private function grafikMonitoring($bulan, $tahun)
+    {
+        $bulanTerpilih = Carbon::createFromDate((int) $tahun, (int) $bulan, 1)->startOfMonth();
+        $hariIni = Carbon::today();
+        $bulanBerjalan = $hariIni->copy()->startOfMonth();
+        $sudahBerjalan = $bulanTerpilih->lte($bulanBerjalan);
+        $batas = $bulanTerpilih->isSameMonth($hariIni) ? $hariIni : $bulanTerpilih->copy()->endOfMonth();
+
+        $pegawai = User::whereNotIn('id', [2, 12, 26, 28, 29, 30])->pluck('nip');
+        $jumlahPegawai = $pegawai->count();
+        $pegawaiSet = $pegawai->flip();
+
+        // Hari libur terdaftar bulan terpilih, sekali query.
+        $libur = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('holidays')) {
+            $libur = DB::table('holidays')
+                ->whereBetween('tanggal', [$bulanTerpilih->format('Y-m-d'), $bulanTerpilih->copy()->endOfMonth()->format('Y-m-d')])
+                ->pluck('tanggal')
+                ->map(fn ($t) => Carbon::parse($t)->format('Y-m-d'))
+                ->flip()
+                ->all();
+        }
+
+        // Hari kerja bulan terpilih; tanggalnya disimpan per nomor
+        // hari ISO (1=Senin .. 5=Jumat) untuk pola hari kosong.
+        $hariKerja = 0;
+        $tanggalKerja = [];
+        if ($sudahBerjalan) {
+            for ($d = $bulanTerpilih->copy(); $d->lte($batas); $d->addDay()) {
+                if ($d->isWeekday() && ! isset($libur[$d->format('Y-m-d')])) {
+                    $hariKerja++;
+                    $tanggalKerja[$d->format('Y-m-d')] = $d->dayOfWeekIso;
+                }
+            }
+        }
+
+        // Tanggal unik terisi per pegawai bulan terpilih, sekali
+        // query. Sama seperti tren: semua tanggal unik dalam bulan
+        // dihitung (termasuk isian akhir pekan/libur), hasil
+        // persentasenya di-cap 100%.
+        $hariIsi = [];
+        $pengisiTanggal = [];
+        if ($jumlahPegawai > 0 && $sudahBerjalan) {
+            $baris = DB::table('daily_activity')
+                ->whereIn('nip', $pegawai)
+                ->whereBetween('tgl', [$bulanTerpilih->format('Y-m-d'), $bulanTerpilih->copy()->endOfMonth()->format('Y-m-d')])
+                ->select('nip', DB::raw('DATE(tgl) as tanggal'))
+                ->distinct()
+                ->get();
+            foreach ($baris as $b) {
+                $hariIsi[$b->nip] = ($hariIsi[$b->nip] ?? 0) + 1;
+                if (isset($tanggalKerja[$b->tanggal])) {
+                    $pengisiTanggal[$b->tanggal] = ($pengisiTanggal[$b->tanggal] ?? 0) + 1;
+                }
+            }
+        }
+
+        // Persentase keaktifan per pegawai, null bila bulan belum
+        // berjalan atau tidak ada hari kerja.
+        $persenPegawai = [];
+        foreach ($pegawai as $nip) {
+            $persenPegawai[$nip] = $hariKerja > 0
+                ? min(100, (($hariIsi[$nip] ?? 0) / $hariKerja) * 100)
+                : null;
+        }
+
+        // 1. Sebaran pegawai: 90-100%, 80-89%, 60-79%, <60%.
+        $sebaran = [0, 0, 0, 0];
+        foreach ($persenPegawai as $persen) {
+            if ($persen === null) {
+                continue;
+            }
+            if ($persen >= 90) {
+                $sebaran[0]++;
+            } elseif ($persen >= 80) {
+                $sebaran[1]++;
+            } elseif ($persen >= 60) {
+                $sebaran[2]++;
+            } else {
+                $sebaran[3]++;
+            }
+        }
+
+        // 2. Rata-rata keaktifan per tim kerja dari alokasi tahun
+        // terpilih, sekali query. Anggota yang dihitung hanya
+        // pegawai terhitung yang sama dengan tren; tim tanpa
+        // anggota alokasi seperti itu dilewati.
+        $tim = ['label' => [], 'nilai' => [], 'anggota' => []];
+        if (\Illuminate\Support\Facades\Schema::hasTable('master_assign_anggota')
+            && \Illuminate\Support\Facades\Schema::hasTable('master_tim_kerja')) {
+            $alokasi = DB::table('master_assign_anggota')
+                ->join('master_tim_kerja', 'master_tim_kerja.id', '=', 'master_assign_anggota.tim_kerja_id')
+                ->where('master_tim_kerja.tahun_kerja', (int) $tahun)
+                ->select('master_tim_kerja.id', 'master_tim_kerja.nama_tim_kerja', 'master_assign_anggota.anggota_nip')
+                ->distinct()
+                ->get();
+            $anggotaTim = [];
+            foreach ($alokasi as $a) {
+                if (! $pegawaiSet->has($a->anggota_nip)) {
+                    continue;
+                }
+                $anggotaTim[$a->id]['nama'] = $a->nama_tim_kerja;
+                $anggotaTim[$a->id]['nip'][$a->anggota_nip] = true;
+            }
+            $daftarTim = [];
+            foreach ($anggotaTim as $t) {
+                $nips = array_keys($t['nip']);
+                $nilai = null;
+                if ($hariKerja > 0) {
+                    $total = 0;
+                    foreach ($nips as $nip) {
+                        $total += $persenPegawai[$nip] ?? 0;
+                    }
+                    $nilai = round($total / count($nips), 1);
+                }
+                $daftarTim[] = ['nama' => $t['nama'], 'nilai' => $nilai, 'anggota' => count($nips)];
+            }
+            // Urut terendah dulu; nilai null di akhir, seri urut nama.
+            usort($daftarTim, function ($a, $b) {
+                if ($a['nilai'] === null || $b['nilai'] === null) {
+                    return (($a['nilai'] === null) <=> ($b['nilai'] === null))
+                        ?: strcmp($a['nama'], $b['nama']);
+                }
+
+                return ($a['nilai'] <=> $b['nilai']) ?: strcmp($a['nama'], $b['nama']);
+            });
+            foreach ($daftarTim as $t) {
+                $tim['label'][] = $t['nama'];
+                $tim['nilai'][] = $t['nilai'];
+                $tim['anggota'][] = $t['anggota'];
+            }
+        }
+
+        // 3. Kelengkapan bukti 12 bulan terakhir sampai bulan
+        // terpilih: persen kegiatan yang punya bukti berkas
+        // (kolom berkas/berkas_url) atau link, sekali query agregat.
+        $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $awalBukti = $bulanTerpilih->copy()->subMonths(11);
+        $kondisiBukti = "(berkas IS NOT NULL AND TRIM(berkas) <> '') OR (link IS NOT NULL AND TRIM(link) <> '')";
+        if (\Illuminate\Support\Facades\Schema::hasColumn('daily_activity', 'berkas_url')) {
+            $kondisiBukti .= " OR (berkas_url IS NOT NULL AND TRIM(berkas_url) <> '')";
+        }
+        $buktiPerBulan = DB::table('daily_activity')
+            ->whereBetween('tgl', [$awalBukti->format('Y-m-d'), $bulanTerpilih->copy()->endOfMonth()->format('Y-m-d')])
+            ->select(
+                DB::raw("DATE_FORMAT(tgl, '%Y-%m') as kunci_bulan"),
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN {$kondisiBukti} THEN 1 ELSE 0 END) as berbukti")
+            )
+            ->groupBy('kunci_bulan')
+            ->get()
+            ->keyBy('kunci_bulan');
+        $bukti = ['label' => [], 'nilai' => []];
+        $cursor = $awalBukti->copy();
+        for ($i = 0; $i < 12; $i++) {
+            $bukti['label'][] = $namaBulan[$cursor->month - 1] . ' ' . $cursor->year;
+            $barisBulan = $buktiPerBulan->get($cursor->format('Y-m'));
+            if ($cursor->gt($bulanBerjalan) || ! $barisBulan || (int) $barisBulan->total === 0) {
+                $bukti['nilai'][] = null;
+            } else {
+                $bukti['nilai'][] = round(((int) $barisBulan->berbukti / (int) $barisBulan->total) * 100, 1);
+            }
+            $cursor->addMonth();
+        }
+
+        // 4. Pola hari kosong Senin-Jumat: rata-rata persen pegawai
+        // tidak mengisi pada tiap nama hari. Hari libur terdaftar
+        // dan tanggal yang belum berjalan dikeluarkan; hari yang
+        // belum pernah terjadi bulan ini nilainya null.
+        $polaHari = [null, null, null, null, null];
+        if ($jumlahPegawai > 0) {
+            $totalKosong = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
+            $jumlahTanggal = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
+            foreach ($tanggalKerja as $tanggal => $hariIso) {
+                $pengisi = $pengisiTanggal[$tanggal] ?? 0;
+                $totalKosong[$hariIso] += (($jumlahPegawai - $pengisi) / $jumlahPegawai) * 100;
+                $jumlahTanggal[$hariIso]++;
+            }
+            for ($hariIso = 1; $hariIso <= 5; $hariIso++) {
+                if ($jumlahTanggal[$hariIso] > 0) {
+                    $polaHari[$hariIso - 1] = round($totalKosong[$hariIso] / $jumlahTanggal[$hariIso], 1);
+                }
+            }
+        }
+
+        return [
+            'sebaran' => $sebaran,
+            'tim' => $tim,
+            'bukti' => $bukti,
+            'polaHari' => $polaHari,
+        ];
     }
 
     public function filterMonthYear2(Request $request)
@@ -1881,8 +2092,9 @@ class ActivitiesController extends Controller
 
 
         $trenKerajinan = $this->trenKerajinan($bulan, $tahun);
+        $grafikMonitoring = $this->grafikMonitoring($bulan, $tahun);
 
-        return view('dailyactivity.monitoring', compact('rankTodayEmployees', 'months', 'years', 'bulan', 'tahun', 'trenKerajinan'))->with('i', (request()->input('page', 1) - 1) * 5);
+        return view('dailyactivity.monitoring', compact('rankTodayEmployees', 'months', 'years', 'bulan', 'tahun', 'trenKerajinan', 'grafikMonitoring'))->with('i', (request()->input('page', 1) - 1) * 5);
     }
 
     public function indexkhiexportToExcel($bulan, $tahun)
