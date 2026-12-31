@@ -52,17 +52,14 @@ class SendBirthdayReminders extends Command
                         'no_hp' => $user->no_hp
                     ];
 
-                    // Pacing anti-blokir: jeda 30 detik antar pesan
-                    // bila lebih dari satu pegawai berulang tahun.
-                    if ($terkirim > 0) {
-                        sleep(30);
-                    }
+                    // Pacing anti-blokir: jeda 5 menit antar pesan
+                    // (pesan pertama langsung) lewat antrean
+                    // database bila lebih dari satu pegawai
+                    // berulang tahun.
+                    dispatch(new SendBirthdayReminderJob($details))
+                        ->onConnection('database')
+                        ->delay(now()->addMinutes($terkirim * 5));
                     $terkirim++;
-
-                    $birthdayQueue = new SendBirthdayReminderJob($details);
-
-                    // Dispatch job untuk pengingat ulang tahun
-                    dispatch($birthdayQueue);
                 }
             } catch (\Exception $e) {
                 \Log::error('Error parsing birth date for user ' . $user->id . ': ' . $e->getMessage());

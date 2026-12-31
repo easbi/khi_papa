@@ -2,17 +2,23 @@
 
 namespace App\Jobs;
 
+use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-class DailyReminder implements ShouldBeUnique
+class DailyReminder implements ShouldQueue, ShouldBeUnique
 {
-    use Dispatchable;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $details;
     public $timeout = 20;
-    public $connection = 'sync'; // langsung dieksekusi, tidak masuk tabel jobs
+    // Antrean database supaya delay jeda 5 menit antar pesan
+    // bekerja; diproses worker queue:work terjadwal tiap menit.
+    public $connection = 'database';
 
     public function __construct(array $details)
     {

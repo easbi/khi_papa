@@ -411,18 +411,33 @@ class HariLiburTest extends TestCase
 
     public function test_pacing_wa_dan_worker_antrean_terpasang(): void
     {
-        // Jeda 30 detik antar pesan pengingat belum isi, reminder
-        // kegiatan, dan ulang tahun (pesan pertama langsung).
+        // Jeda 5 menit antar pesan pengingat belum isi, reminder
+        // kegiatan, dan ulang tahun (pesan pertama langsung),
+        // dijadwalkan lewat antrean database, tanpa sleep yang
+        // membuat command menggantung berjam-jam.
         foreach (['DispatchMessages', 'SendActivityReminders', 'SendBirthdayReminders'] as $command) {
             $isi = file_get_contents(app_path("Console/Commands/{$command}.php"));
-            $this->assertStringContainsString('sleep(30)', $isi, $command);
-            $this->assertStringNotContainsString('sleep(10)', $isi, $command);
+            $this->assertStringContainsString("onConnection('database')", $isi, $command);
+            $this->assertStringContainsString('addMinutes($terkirim * 5)', $isi, $command);
+            $this->assertStringNotContainsString('sleep(', $isi, $command);
         }
 
-        // Worker antrean terjadwal tiap menit supaya delay job
-        // penugasan (20 detik antar anggota) benar-benar bekerja.
+        // DailyReminder sekarang job antrean database, bukan sync.
+        $job = file_get_contents(app_path('Jobs/DailyReminder.php'));
+        $this->assertStringContainsString('implements ShouldQueue, ShouldBeUnique', $job);
+        $this->assertStringContainsString("public \$connection = 'database'", $job);
+
+        // Penugasan ketua tim jeda 5 menit antar anggota.
+        $controller = file_get_contents(app_path('Http/Controllers/ActivitiesController.php'));
+        $this->assertStringContainsString('$intervalSeconds = 300', $controller);
+
+        // Pengingat belum isi mulai 13:00 hari kerja, dan worker
+        // antrean database terjadwal tiap menit supaya delay
+        // jeda 5 menit benar-benar bekerja.
         $kernel = file_get_contents(app_path('Console/Kernel.php'));
-        $this->assertStringContainsString('queue:work --stop-when-empty', $kernel);
+        $this->assertStringContainsString("dailyAt('13:00')", $kernel);
+        $this->assertStringNotContainsString("dailyAt('15:42')", $kernel);
+        $this->assertStringContainsString('queue:work database --stop-when-empty', $kernel);
 
         // Migrasi tabel jobs untuk antrean database berjalan.
         (require database_path('migrations/2026_12_31_000005_create_jobs_table.php'))->up();

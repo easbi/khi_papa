@@ -74,14 +74,13 @@ class SendActivityReminders extends Command
                 'no_hp' => $user->no_hp,
             ];
 
-            // Pacing anti-blokir WhatsApp: jeda 30 detik antar pesan,
-            // pesan pertama langsung.
-            if ($terkirim > 0) {
-                sleep(30);
-            }
+            // Pacing anti-blokir WhatsApp: jeda 5 menit antar
+            // pesan (pesan pertama langsung) lewat antrean
+            // database, command tidak menggantung sleep.
+            dispatch(new SendReminderActivityJob($details))
+                ->onConnection('database')
+                ->delay(now()->addMinutes($terkirim * 5));
             $terkirim++;
-
-            dispatch(new SendReminderActivityJob($details));
         }
 
 

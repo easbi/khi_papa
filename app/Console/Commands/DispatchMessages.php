@@ -278,19 +278,15 @@ class DispatchMessages extends Command
 
                 \Log::info("DispatchMessages jalan untuk user {$user->fullname}, no_hp: {$user->no_hp}");
 
-                // eksekusi langsung job (sync)
-                $job = new DailyReminder($details);
-
-                // Pacing anti-blokir WhatsApp: jeda 30 detik antar
-                // pesan (pesan pertama langsung). 26 pegawai selesai
-                // sekitar 12,5 menit, tetap sebelum jam pulang.
-                if ($terkirim > 0) {
-                    sleep(30);
-                }
+                // Pacing anti-blokir WhatsApp: jeda 5 menit antar
+                // pesan (pesan pertama langsung), dijadwalkan lewat
+                // antrean database supaya command ini tidak
+                // menggantung sleep berjam-jam. Mulai 13:00, 26
+                // pegawai selesai sekitar 15:05.
+                DailyReminder::dispatch($details)
+                    ->onConnection('database')
+                    ->delay(now()->addMinutes($terkirim * 5));
                 $terkirim++;
-
-                // langsung jalankan handle()
-                $job->handle();
             }
         }
 

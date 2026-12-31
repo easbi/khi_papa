@@ -1159,15 +1159,16 @@ class ActivitiesController extends Controller
             DB::commit();
 
             // Kirim notifikasi WhatsApp untuk setiap anggota (sekali per user)
-            $baseDelaySeconds = 15;
-            $intervalSeconds = 20;
+            // Pacing anti-blokir: jeda 5 menit antar anggota, pesan
+            // pertama langsung, lewat antrean database.
+            $intervalSeconds = 300;
 
             foreach ($notifications as $index => $notification) {
-                $delaySeconds = $baseDelaySeconds + ($index * $intervalSeconds);
+                $delaySeconds = $index * $intervalSeconds;
                 $delayTime = now()->addSeconds($delaySeconds);
 
                 $queue = new SendWaPenugasan($notification);
-                dispatch($queue->delay($delayTime));
+                dispatch($queue->onConnection('database')->delay($delayTime));
 
                 Log::info('WhatsApp job scheduled', [
                     'index' => $index + 1,
@@ -1194,7 +1195,7 @@ class ActivitiesController extends Controller
 
             // Redirect dengan pesan sukses
             return redirect()->route('act.index')
-                ->with('success', "Penugasan berhasil disimpan untuk " . count($request->anggota_nip) . " anggota tim pada {$dateRangeText}! Total {$successCount} kegiatan dibuat. Notifikasi WhatsApp telah dikirim ke " . count($notifications) . " anggota.");
+                ->with('success', "Penugasan berhasil disimpan untuk " . count($request->anggota_nip) . " anggota tim pada {$dateRangeText}! Total {$successCount} kegiatan dibuat. Notifikasi WhatsApp dijadwalkan terkirim bertahap (jeda 5 menit antar anggota) ke " . count($notifications) . " anggota.");
 
         } catch (\Illuminate\Validation\ValidationException $e) {
             DB::rollback();

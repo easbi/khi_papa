@@ -40,16 +40,22 @@ class Kernel extends ConsoleKernel
             ->dailyAt('14:00')
             ->appendOutputTo(storage_path('logs/send-notif-leader-monthly-report.log'));
 
-        // Dispatch daily messages tiap hari kerja pukul 11:30
+        // Pengingat belum isi tiap hari kerja pukul 13:00. Pesan
+        // diantrekan dengan jeda 5 menit antar pegawai (pesan
+        // pertama langsung), jadi 26 pegawai selesai sekitar
+        // 15:05, jauh sebelum jam pulang.
         $schedule->command('app:dispatch-messages --no-interaction')
             ->weekdays()
-            ->dailyAt('15:42')
+            ->dailyAt('13:00')
+            ->withoutOverlapping()
             ->appendOutputTo(storage_path('logs/dispatch-messages.log'));
 
-        // Worker antrean: memproses job WA ber-delay (penugasan
-        // ketua tim jeda 20 detik antar anggota). Tanpa ini delay
-        // tidak bekerja. Berhenti sendiri bila antrean kosong.
-        $schedule->command('queue:work --stop-when-empty --tries=3 --no-interaction')
+        // Worker antrean database: memproses job WA ber-delay
+        // jeda 5 menit antar pesan. Koneksi disebut eksplisit
+        // (database) supaya tetap bekerja walau .env masih sync.
+        // Berhenti sendiri bila antrean kosong; job yang belum
+        // waktunya tetap menunggu di tabel jobs.
+        $schedule->command('queue:work database --stop-when-empty --tries=3 --no-interaction')
             ->everyMinute()
             ->withoutOverlapping()
             ->appendOutputTo(storage_path('logs/queue-work.log'));
