@@ -120,4 +120,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('pengaturan-admin/hari-libur/{id}', [AdminSettingController::class, 'destroyHoliday'])->name('admin-settings.holidays.destroy');
     Route::post('pengaturan-admin/hari-libur/impor', [AdminSettingController::class, 'previewImportHolidays'])->name('admin-settings.holidays.import.preview');
     Route::post('pengaturan-admin/hari-libur/impor/konfirmasi', [AdminSettingController::class, 'confirmImportHolidays'])->name('admin-settings.holidays.import.confirm');
+    Route::post('pengaturan-admin/motivasi', [AdminSettingController::class, 'storeMotivasi'])->name('admin-settings.motivasi.store');
+    Route::put('pengaturan-admin/motivasi/{id}', [AdminSettingController::class, 'updateMotivasi'])->name('admin-settings.motivasi.update');
+    Route::post('pengaturan-admin/motivasi/{id}/aktif', [AdminSettingController::class, 'toggleMotivasi'])->name('admin-settings.motivasi.toggle');
+    Route::delete('pengaturan-admin/motivasi/{id}', [AdminSettingController::class, 'destroyMotivasi'])->name('admin-settings.motivasi.destroy');
+    Route::post('pengaturan-admin/motivasi/ambil-api', [AdminSettingController::class, 'previewMotivasiApi'])->name('admin-settings.motivasi.api.preview');
+    Route::post('pengaturan-admin/motivasi/ambil-api/konfirmasi', [AdminSettingController::class, 'confirmMotivasiApi'])->name('admin-settings.motivasi.api.confirm');
 });

@@ -205,6 +205,188 @@
         </div>
     </div>
 </div>
+
+<div class="row">
+    <div class="col-lg-10 col-md-12">
+        <div class="card card-small mb-4">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Kata Motivasi Pengingat WA</h6>
+            </div>
+            <div class="card-body">
+                <p>
+                    <small class="text-muted">
+                        Kata motivasi di pengingat WA belum isi kegiatan diambil dari daftar ini,
+                        satu untuk semua pegawai per hari, bergilir yang paling lama belum tampil.
+                        Hanya yang <strong>aktif</strong> yang bisa tampil. Kutipan dari API masuk
+                        sebagai <strong>menunggu</strong> dulu; aktifkan yang disetujui.
+                        API hanya dipanggil saat tombol di bawah ditekan, bukan saat pengingat jalan.
+                    </small>
+                </p>
+
+                @unless ($tabelMotivasiSiap)
+                    <div class="alert alert-warning" role="alert">
+                        Tabel motivasi belum ada di server. Jalankan migrasi dulu.
+                        Selama belum termigrasi, pengingat memakai kata motivasi bawaan.
+                    </div>
+                @endunless
+
+                <form method="POST" action="{{ route('admin-settings.motivasi.api.preview') }}" class="mb-3">
+                    @csrf
+                    <button type="submit" class="btn btn-primary" {{ $tabelMotivasiSiap ? '' : 'disabled' }}>
+                        Ambil Kutipan dari API
+                    </button>
+                    <small class="text-muted ml-2">Pratinjau dulu, belum langsung tampil.</small>
+                </form>
+
+                @if (!empty($pratinjauMotivasi))
+                    <div class="alert alert-info" role="alert">
+                        Pratinjau kutipan dari API:
+                        {{ collect($pratinjauMotivasi)->where('sudah_ada', false)->count() }} akan masuk sebagai menunggu,
+                        {{ collect($pratinjauMotivasi)->where('sudah_ada', true)->count() }} sudah ada dan dilewati.
+                        <ul class="mb-2 mt-2">
+                            @foreach ($pratinjauMotivasi as $item)
+                                <li>
+                                    "{{ $item['isi'] }}"@if (!empty($item['penulis'])) - {{ $item['penulis'] }}@endif
+                                    @if ($item['sudah_ada']) <span class="badge badge-secondary">sudah ada</span> @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        <form method="POST" action="{{ route('admin-settings.motivasi.api.confirm') }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-success btn-sm">Ya, Masukkan sebagai Menunggu</button>
+                        </form>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('admin-settings.motivasi.store') }}">
+                    @csrf
+                    <div class="form-group">
+                        <label for="motivasi-isi">Tambah manual</label>
+                        <textarea class="form-control" id="motivasi-isi" name="isi" rows="2" required
+                            placeholder="Isi kata motivasi atau hadist">{{ old('isi') }}</textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label for="motivasi-penulis">Penulis / sumber</label>
+                            <input type="text" class="form-control" id="motivasi-penulis" name="penulis"
+                                value="{{ old('penulis') }}" placeholder="misal: HR. Bukhari no. 2072">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="motivasi-jenis">Jenis</label>
+                            <select class="form-control" id="motivasi-jenis" name="jenis">
+                                <option value="kutipan" {{ old('jenis') === 'kutipan' ? 'selected' : '' }}>Kutipan</option>
+                                <option value="hadist" {{ old('jenis') === 'hadist' ? 'selected' : '' }}>Hadist</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="motivasi-tema">Tema</label>
+                            <input type="text" class="form-control" id="motivasi-tema" name="tema"
+                                value="{{ old('tema') }}" placeholder="kerja, tim, disiplin">
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label class="d-block">Status</label>
+                            <div class="custom-control custom-checkbox mt-2">
+                                <input type="checkbox" class="custom-control-input" id="motivasi-aktif"
+                                    name="aktif" value="1" checked>
+                                <label class="custom-control-label" for="motivasi-aktif">Aktif</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success" {{ $tabelMotivasiSiap ? '' : 'disabled' }}>Tambah Kata Motivasi</button>
+                </form>
+
+                <hr>
+                @if ($motivasi->isEmpty())
+                    <p class="text-muted mb-0">Belum ada kata motivasi di database. Pengingat memakai bawaan.</p>
+                @else
+                    <p class="text-muted">
+                        {{ $motivasi->where('aktif', true)->count() }} aktif,
+                        {{ $motivasi->where('aktif', false)->count() }} menunggu persetujuan.
+                    </p>
+                    <div class="table-responsive">
+                        <table id="tabel-motivasi" class="table table-sm mb-0" style="width:100%">
+                            <thead>
+                                <tr><th>Isi</th><th>Jenis</th><th>Sumber</th><th>Status</th><th>Terakhir Tampil</th><th>Aksi</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($motivasi as $item)
+                                    <tr>
+                                        <td>
+                                            {{ $item->isi }}
+                                            @if ($item->penulis)<br><small class="text-muted">- {{ $item->penulis }}</small>@endif
+                                            @if ($item->tema)<br><small class="text-muted">Tema: {{ $item->tema }}</small>@endif
+                                        </td>
+                                        <td>{{ $item->jenis === 'hadist' ? 'Hadist' : 'Kutipan' }}</td>
+                                        <td>
+                                            @if ($item->sumber === 'api')
+                                                <span class="badge" style="background:#e0f2fe;color:#075985">API</span>
+                                            @elseif ($item->sumber === 'bawaan')
+                                                <span class="badge" style="background:#dcfce7;color:#166534">Bawaan</span>
+                                            @else
+                                                <span class="badge" style="background:#fef3c7;color:#92400e">Manual</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if ($item->aktif)
+                                                <span class="badge badge-success">Aktif</span>
+                                            @else
+                                                <span class="badge badge-warning">Menunggu</span>
+                                            @endif
+                                        </td>
+                                        <td data-order="{{ $item->terakhir_tampil ? \Carbon\Carbon::parse($item->terakhir_tampil)->format('Y-m-d') : '' }}">
+                                            {{ $item->terakhir_tampil ? \Carbon\Carbon::parse($item->terakhir_tampil)->isoFormat('D MMMM YYYY') : 'Belum pernah' }}
+                                            @if ($item->jumlah_tampil)<br><small class="text-muted">{{ $item->jumlah_tampil }} kali</small>@endif
+                                        </td>
+                                        <td class="text-right" style="white-space:nowrap">
+                                            <form method="POST" action="{{ route('admin-settings.motivasi.toggle', $item->id) }}" class="d-inline">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm {{ $item->aktif ? 'btn-outline-secondary' : 'btn-success' }}">
+                                                    {{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                </button>
+                                            </form>
+                                            <details class="d-inline-block text-left">
+                                                <summary class="btn btn-outline-primary btn-sm">Ubah</summary>
+                                                <form method="POST" action="{{ route('admin-settings.motivasi.update', $item->id) }}" class="mt-2" style="min-width:280px">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <textarea class="form-control mb-2" name="isi" rows="3" required>{{ $item->isi }}</textarea>
+                                                    <input type="text" class="form-control mb-2" name="penulis" value="{{ $item->penulis }}" placeholder="Penulis / sumber">
+                                                    <div class="form-row">
+                                                        <div class="form-group col-6">
+                                                            <select class="form-control" name="jenis">
+                                                                <option value="kutipan" {{ $item->jenis === 'kutipan' ? 'selected' : '' }}>Kutipan</option>
+                                                                <option value="hadist" {{ $item->jenis === 'hadist' ? 'selected' : '' }}>Hadist</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="form-group col-6">
+                                                            <input type="text" class="form-control" name="tema" value="{{ $item->tema }}" placeholder="Tema">
+                                                        </div>
+                                                    </div>
+                                                    <div class="custom-control custom-checkbox mb-2">
+                                                        <input type="checkbox" class="custom-control-input" id="motivasi-aktif-{{ $item->id }}"
+                                                            name="aktif" value="1" {{ $item->aktif ? 'checked' : '' }}>
+                                                        <label class="custom-control-label" for="motivasi-aktif-{{ $item->id }}">Aktif</label>
+                                                    </div>
+                                                    <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+                                                </form>
+                                            </details>
+                                            <form method="POST" action="{{ route('admin-settings.motivasi.destroy', $item->id) }}" class="d-inline"
+                                                onsubmit="return confirm('Hapus kata motivasi ini?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Hapus</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -231,6 +413,36 @@ $(document).ready(function() {
                 infoEmpty: 'Tidak ada hari libur',
                 infoFiltered: '(disaring dari _MAX_ hari libur)',
                 zeroRecords: 'Tidak ada hari libur yang cocok',
+                paginate: {
+                    first: 'Awal',
+                    last: 'Akhir',
+                    next: 'Berikutnya',
+                    previous: 'Sebelumnya'
+                }
+            }
+        });
+    }
+    if ($('#tabel-motivasi').length && $.fn.DataTable) {
+        $('#tabel-motivasi').DataTable({
+            scrollX: true,
+            searching: true,
+            ordering: true,
+            order: [[3, 'asc']],
+            paging: true,
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, 'Semua']],
+            autoWidth: false,
+            columnDefs: [
+                { targets: 5, orderable: false, searchable: false }
+            ],
+            language: {
+                search: 'Cari:',
+                searchPlaceholder: 'Isi, penulis, tema…',
+                lengthMenu: 'Tampilkan _MENU_ baris',
+                info: 'Menampilkan _START_–_END_ dari _TOTAL_ kata motivasi',
+                infoEmpty: 'Tidak ada kata motivasi',
+                infoFiltered: '(disaring dari _MAX_ kata motivasi)',
+                zeroRecords: 'Tidak ada kata motivasi yang cocok',
                 paginate: {
                     first: 'Awal',
                     last: 'Akhir',

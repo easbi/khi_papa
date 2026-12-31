@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\HariLibur;
+use App\Helpers\MotivasiHarian;
+use App\Models\Motivasi;
 use App\Models\AppSetting;
 use App\Models\Holiday;
 use Illuminate\Http\Request;
@@ -33,6 +35,11 @@ class AdminSettingController extends Controller
                 : collect(),
             'tabelLiburSiap' => Schema::hasTable('holidays'),
             'pratinjauImpor' => session('pratinjau_impor_libur'),
+            'motivasi' => Schema::hasTable('motivasi')
+                ? Motivasi::orderByDesc('aktif')->orderBy('id')->get()
+                : collect(),
+            'tabelMotivasiSiap' => Schema::hasTable('motivasi'),
+            'pratinjauMotivasi' => session('pratinjau_motivasi_api'),
         ]);
     }
 
@@ -194,5 +201,160 @@ class AdminSettingController extends Controller
         return redirect()->route('admin-settings.index')->with('status',
             "Impor hari libur {$pratinjau['tahun']}: {$ditambah} ditambahkan"
             . ($dilewati ? ", {$dilewati} dilewati karena sudah ada (tidak ditimpa)" : '') . '.');
+    }
+
+    /** Tambah kata motivasi manual; langsung aktif bila dicentang. */
+    public function storeMotivasi(Request $request)
+    {
+        if (! Schema::hasTable('motivasi')) {
+            return back()->with('error', 'Tabel motivasi belum ada. Jalankan migrasi dulu di server.');
+        }
+
+        $data = $request->validate([
+            'isi' => 'required|string|max:1000',
+            'penulis' => 'nullable|string|max:255',
+            'jenis' => 'required|in:kutipan,hadist',
+            'tema' => 'nullable|string|max:50',
+            'aktif' => 'nullable|boolean',
+        ]);
+
+        if (Motivasi::where('isi_hash', Motivasi::hashIsi($data['isi']))->exists()) {
+            return back()->withInput()->with('error', 'Kata motivasi itu sudah ada di daftar.');
+        }
+
+        Motivasi::create([
+            'isi' => trim($data['isi']),
+            'penulis' => $data['penulis'] ?? null,
+            'jenis' => $data['jenis'],
+            'tema' => $data['tema'] ?? null,
+            'aktif' => $request->boolean('aktif', true),
+            'sumber' => 'manual',
+        ]);
+
+        return redirect()->route('admin-settings.index')
+            ->with('status', 'Kata motivasi ditambahkan.');
+    }
+
+    public function updateMotivasi(Request $request, $id)
+    {
+        $data = $request->validate([
+            'isi' => 'required|string|max:1000',
+            'penulis' => 'nullable|string|max:255',
+            'jenis' => 'required|in:kutipan,hadist',
+            'tema' => 'nullable|string|max:50',
+            'aktif' => 'nullable|boolean',
+        ]);
+
+        $motivasi = Motivasi::findOrFail($id);
+
+        $bentrok = Motivasi::where('isi_hash', Motivasi::hashIsi($data['isi']))
+            ->where('id', '!=', $motivasi->id)->exists();
+        if ($bentrok) {
+            return back()->with('error', 'Kata motivasi itu sudah ada di daftar.');
+        }
+
+        $motivasi->update([
+            'isi' => trim($data['isi']),
+            'penulis' => $data['penulis'] ?? null,
+            'jenis' => $data['jenis'],
+            'tema' => $data['tema'] ?? null,
+            'aktif' => $request->boolean('aktif'),
+        ]);
+
+        return redirect()->route('admin-settings.index')
+            ->with('status', 'Kata motivasi diperbarui.');
+    }
+
+    /** Aktif/nonaktif: yang tidak aktif tidak akan tampil. */
+    public function toggleMotivasi($id)
+    {
+        $motivasi = Motivasi::findOrFail($id);
+        $motivasi->update(['aktif' => ! $motivasi->aktif]);
+
+        return redirect()->route('admin-settings.index')->with('status',
+            $motivasi->aktif
+                ? 'Kata motivasi diaktifkan dan bisa tampil di pengingat.'
+                : 'Kata motivasi dinonaktifkan dan tidak akan tampil.');
+    }
+
+    public function destroyMotivasi($id)
+    {
+        Motivasi::findOrFail($id)->delete();
+
+        return redirect()->route('admin-settings.index')
+            ->with('status', 'Kata motivasi dihapus.');
+    }
+
+    /**
+     * Langkah 1 ambil dari API: pratinjau kutipan ZenQuotes.
+     * Belum ada yang disimpan.
+     */
+    public function previewMotivasiApi()
+    {
+        if (! Schema::hasTable('motivasi')) {
+            return back()->with('error', 'Tabel motivasi belum ada. Jalankan migrasi dulu di server.');
+        }
+
+        try {
+            $daftar = MotivasiHarian::ambilDaftarDariApi(10);
+        } catch (\Exception $e) {
+            $daftar = [];
+        }
+
+        if (! $daftar) {
+            return back()->with('error',
+                'API kutipan tidak bisa dihubungi atau formatnya berubah. '
+                . 'Coba lagi nanti, atau tambah manual di bawah.');
+        }
+
+        $sudahAda = Motivasi::whereIn('isi_hash',
+            array_map(fn ($item) => Motivasi::hashIsi($item['isi']), $daftar))
+            ->pluck('isi_hash')->all();
+
+        foreach ($daftar as &$item) {
+            $item['sudah_ada'] = in_array(Motivasi::hashIsi($item['isi']), $sudahAda, true);
+        }
+        unset($item);
+
+        session(['pratinjau_motivasi_api' => $daftar]);
+
+        return redirect()->route('admin-settings.index');
+    }
+
+    /**
+     * Langkah 2: simpan pratinjau sebagai menunggu (tidak aktif).
+     * Admin mengaktifkan satu per satu yang disetujui.
+     */
+    public function confirmMotivasiApi()
+    {
+        $daftar = session('pratinjau_motivasi_api');
+        session()->forget('pratinjau_motivasi_api');
+
+        if (! $daftar) {
+            return back()->with('error', 'Pratinjau kutipan sudah tidak ada. Ambil dari API lagi.');
+        }
+
+        $ditambah = 0;
+        $dilewati = 0;
+        foreach ($daftar as $item) {
+            if (Motivasi::where('isi_hash', Motivasi::hashIsi($item['isi']))->exists()) {
+                $dilewati++;
+                continue;
+            }
+            Motivasi::create([
+                'isi' => $item['isi'],
+                'penulis' => $item['penulis'] ?? null,
+                'jenis' => 'kutipan',
+                'tema' => 'umum',
+                'aktif' => false,
+                'sumber' => 'api',
+            ]);
+            $ditambah++;
+        }
+
+        return redirect()->route('admin-settings.index')->with('status',
+            "{$ditambah} kutipan dari API masuk sebagai menunggu"
+            . ($dilewati ? ", {$dilewati} dilewati karena sudah ada" : '')
+            . '. Aktifkan yang disetujui supaya bisa tampil.');
     }
 }

@@ -260,10 +260,14 @@ class DispatchMessages extends Command
             if ($todayActivity == 0 && ! $tidakBekerjaHariIni) {
                 $narrative = str_replace(':missed', $user->missed_days, $story['narrative']);
 
+                // Kutipan motivasi harian: bergantian API kutipan dan
+                // hadist, di-cache per hari, ada cadangan lokal.
+                $kutipan = \App\Helpers\MotivasiHarian::kutipanHariIni($today);
+
                 $message = "💬 *Notifikasi Aplikasi KHI*\n"
                     . "Selamat Siang, {$user->fullname}. \n"
                     . $narrative . "\n\n"
-                    . "_{$story['quote']}_";
+                    . "_{$kutipan}_";
 
                 $details = [
                     'message' => $message,
