@@ -355,6 +355,13 @@
                                     <span>Token API</span>
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link {{ Request::is('pengaturan-admin') ? 'active' : '' }}"
+                                    href="{{ url('/pengaturan-admin') }}">
+                                    <i class="material-icons">admin_panel_settings</i>
+                                    <span>Pengaturan Admin</span>
+                                </a>
+                            </li>
                         @endif
 
                         <li class="nav-item">

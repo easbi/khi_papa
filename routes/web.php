@@ -15,6 +15,7 @@ use App\Http\Controllers\AssigntimController;
 use App\Http\Controllers\TimkerjaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ApiTokenController;
+use App\Http\Controllers\AdminSettingController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -102,4 +103,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('api-tokens/{id}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
     Route::post('api-tokens/service', [ApiTokenController::class, 'storeService'])->name('api-tokens.service.store');
     Route::delete('api-tokens/service/{id}', [ApiTokenController::class, 'destroyService'])->name('api-tokens.service.destroy');
+    Route::get('pengaturan-admin', [AdminSettingController::class, 'index'])->name('admin-settings.index');
+    Route::put('pengaturan-admin', [AdminSettingController::class, 'update'])->name('admin-settings.update');
 });

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AppSetting;
 use App\Models\Timkerja;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,7 +40,8 @@ class TimkerjaController extends Controller
     public function create()
     {
         $candidate=  DB::table('users')->select('nip', 'fullname')->where('id', '!=', 2)->get();
-        return view('mastertim.create', compact('candidate'));
+        $tahunBerikutnyaTerbuka = AppSetting::pendaftaranTahunBerikutnyaTerbuka();
+        return view('mastertim.create', compact('candidate', 'tahunBerikutnyaTerbuka'));
     }
 
     /**
@@ -51,10 +53,18 @@ class TimkerjaController extends Controller
     public function store(Request $request)
     {
         $tahunBerjalan = (int) date('Y');
+        $tahunBerikutnyaTerbuka = AppSetting::pendaftaranTahunBerikutnyaTerbuka();
+        $tahunDiizinkan = $tahunBerikutnyaTerbuka
+            ? $tahunBerjalan . ',' . ($tahunBerjalan + 1)
+            : (string) $tahunBerjalan;
         $request->validate([
             'nama_tim_kerja' => 'required|string|max:255',
             'nip_ketua_tim' => 'required',
-            'tahun_kerja' => 'required|integer|in:' . $tahunBerjalan . ',' . ($tahunBerjalan + 1),
+            'tahun_kerja' => 'required|integer|in:' . $tahunDiizinkan,
+        ], [
+            'tahun_kerja.in' => $tahunBerikutnyaTerbuka
+                ? 'Tahun kerja hanya boleh tahun berjalan atau tahun berikutnya.'
+                : 'Pendaftaran tim kerja tahun ' . ($tahunBerjalan + 1) . ' sedang ditutup. Hubungi admin untuk membukanya di menu Pengaturan Admin.',
         ]);
 
         $result = Timkerja::create([

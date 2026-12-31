@@ -49,14 +49,21 @@
                                     <label for="tahun_kerja">Tahun Kerja:</label>
                                     @php
                                         $tahunBerjalan = (int) date('Y');
-                                        $tahunTerpilih = old('tahun_kerja', date('n') == 12 ? $tahunBerjalan + 1 : $tahunBerjalan);
+                                        $tahunTerpilih = old('tahun_kerja', ($tahunBerikutnyaTerbuka && date('n') == 12) ? $tahunBerjalan + 1 : $tahunBerjalan);
                                     @endphp
                                     <select class="form-control" name="tahun_kerja" required>
                                         <option value="{{ $tahunBerjalan }}" {{ $tahunTerpilih == $tahunBerjalan ? 'selected' : '' }}>{{ $tahunBerjalan }} (tahun berjalan)</option>
-                                        <option value="{{ $tahunBerjalan + 1 }}" {{ $tahunTerpilih == $tahunBerjalan + 1 ? 'selected' : '' }}>{{ $tahunBerjalan + 1 }} (tahun berikutnya)</option>
+                                        @if ($tahunBerikutnyaTerbuka)
+                                            <option value="{{ $tahunBerjalan + 1 }}" {{ $tahunTerpilih == $tahunBerjalan + 1 ? 'selected' : '' }}>{{ $tahunBerjalan + 1 }} (tahun berikutnya)</option>
+                                        @endif
                                     </select>
                                     <small class="form-text text-muted d-block mt-2">
-                                        <i class="fa fa-info-circle"></i> Pendaftaran tim kerja dibuka untuk tahun berjalan dan tahun berikutnya.
+                                        <i class="fa fa-info-circle"></i>
+                                        @if ($tahunBerikutnyaTerbuka)
+                                            Pendaftaran tim kerja dibuka untuk tahun berjalan dan tahun berikutnya.
+                                        @else
+                                            Pendaftaran tim kerja tahun {{ $tahunBerjalan + 1 }} sedang ditutup, hanya tahun berjalan yang bisa didaftarkan.
+                                        @endif
                                     </small>
                                 </div>
                                 <div class="form-group">
