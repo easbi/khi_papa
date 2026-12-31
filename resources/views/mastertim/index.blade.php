@@ -81,6 +81,9 @@
                                     @if (Auth::user()->nip == $tk->nip_ketua_tim)
                                         <a class="btn btn-primary btn-sm" href="{{ route('timkerja.edit',$tk->id) }}">Edit</a>
                                     @endif
+                                    @if (Auth::user()->id == 1 || Auth::user()->nip == $tk->nip_ketua_tim)
+                                        <a class="btn btn-success btn-sm" href="{{ route('timkerja.salin.preview',$tk->id) }}">Salin ke Tahun Berikutnya</a>
+                                    @endif
                                 </form>
                             </td>
                         </tr>

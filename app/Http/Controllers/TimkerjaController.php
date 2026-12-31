@@ -139,4 +139,121 @@ class TimkerjaController extends Controller
         return redirect()->route('timkerja.index')->with('success', 'Tim berhasil dihapus!');
 
     }
+
+    /** Pratinjau salin satu tim ke tahun berikutnya (opt-in per tim). */
+    public function salinPreview(Timkerja $timkerja)
+    {
+        $this->pastikanBolehSalin($timkerja);
+        $tahunTujuan = (int) $timkerja->tahun_kerja + 1;
+        $terbuka = $this->salinTerbuka($tahunTujuan);
+        $projects = DB::table('master_project')->where('tim_kerja_id', $timkerja->id)->orderBy('nama_project')->get();
+        foreach ($projects as $p) {
+            $p->kegiatan = DB::table('master_kegiatan_utama')->where('project_id', $p->id)->orderBy('nama_kegiatan_utama')->get();
+            foreach ($p->kegiatan as $k) {
+                $k->anggota = DB::table('master_assign_anggota')
+                    ->leftJoin('users', 'users.nip', '=', 'master_assign_anggota.anggota_nip')
+                    ->where('master_assign_anggota.kegiatan_utama_id', $k->id)
+                    ->select('master_assign_anggota.*', 'users.fullname as nama_anggota')->get();
+            }
+        }
+        $timTujuanAda = DB::table('master_tim_kerja')->where('nama_tim_kerja', $timkerja->nama_tim_kerja)
+            ->where('tahun_kerja', $tahunTujuan)->exists();
+        return view('mastertim.salin', compact('timkerja', 'tahunTujuan', 'terbuka', 'projects', 'timTujuanAda'));
+    }
+
+    /** Eksekusi salin per tim, anti-dobel, satu transaksi. */
+    public function salinStore(Request $request, Timkerja $timkerja)
+    {
+        $this->pastikanBolehSalin($timkerja);
+        $tahunTujuan = (int) $timkerja->tahun_kerja + 1;
+        if (! $this->salinTerbuka($tahunTujuan)) {
+            return back()->withErrors(['salin' => 'Pendaftaran tim kerja tahun ' . $tahunTujuan . ' sedang ditutup. Hubungi admin untuk membukanya di menu Pengaturan Admin.']);
+        }
+        $request->validate([
+            'nama_tim_kerja' => 'required|string|max:255',
+            'project_ids' => 'nullable|array', 'project_ids.*' => 'integer',
+            'kegiatan_ids' => 'nullable|array', 'kegiatan_ids.*' => 'integer',
+            'anggota_ids' => 'nullable|array', 'anggota_ids.*' => 'integer',
+        ]);
+        $projectIds = collect($request->input('project_ids', []))->map(fn ($v) => (int) $v);
+        $kegiatanIds = collect($request->input('kegiatan_ids', []))->map(fn ($v) => (int) $v);
+        $anggotaIds = collect($request->input('anggota_ids', []))->map(fn ($v) => (int) $v);
+        $hasil = ['tim_baru' => 0, 'project_baru' => 0, 'kegiatan_baru' => 0, 'anggota_baru' => 0, 'dilewati' => 0];
+
+        DB::transaction(function () use ($request, $timkerja, $tahunTujuan, $projectIds, $kegiatanIds, $anggotaIds, &$hasil) {
+            $timTujuan = DB::table('master_tim_kerja')->where('nama_tim_kerja', $request->nama_tim_kerja)
+                ->where('tahun_kerja', $tahunTujuan)->first();
+            if ($timTujuan) { $hasil['dilewati']++; $timTujuanId = $timTujuan->id; }
+            else {
+                $timTujuanId = $this->salinBaris('master_tim_kerja', $timkerja, [
+                    'nama_tim_kerja' => $request->nama_tim_kerja, 'tahun_kerja' => $tahunTujuan,
+                    'created_by' => Auth::user()->id]);
+                $hasil['tim_baru']++;
+            }
+            $projects = DB::table('master_project')->where('tim_kerja_id', $timkerja->id)
+                ->whereIn('id', $projectIds)->get();
+            foreach ($projects as $p) {
+                $pTujuan = DB::table('master_project')->where('tim_kerja_id', $timTujuanId)
+                    ->where('nama_project', $p->nama_project)->first();
+                if ($pTujuan) { $hasil['dilewati']++; $pTujuanId = $pTujuan->id; }
+                else {
+                    $pTujuanId = $this->salinBaris('master_project', $p, [
+                        'tim_kerja_id' => $timTujuanId, 'created_by' => Auth::user()->id]);
+                    $hasil['project_baru']++;
+                }
+                $kegiatans = DB::table('master_kegiatan_utama')->where('project_id', $p->id)
+                    ->whereIn('id', $kegiatanIds)->get();
+                foreach ($kegiatans as $k) {
+                    $kTujuan = DB::table('master_kegiatan_utama')->where('project_id', $pTujuanId)
+                        ->where('nama_kegiatan_utama', $k->nama_kegiatan_utama)->first();
+                    if ($kTujuan) { $hasil['dilewati']++; $kTujuanId = $kTujuan->id; }
+                    else {
+                        $kTujuanId = $this->salinBaris('master_kegiatan_utama', $k, [
+                            'tim_kerja_id' => $timTujuanId, 'project_id' => $pTujuanId,
+                            'created_by' => Auth::user()->id]);
+                        $hasil['kegiatan_baru']++;
+                    }
+                    $anggotas = DB::table('master_assign_anggota')->where('kegiatan_utama_id', $k->id)
+                        ->whereIn('id', $anggotaIds)->get();
+                    foreach ($anggotas as $a) {
+                        $ada = DB::table('master_assign_anggota')->where('kegiatan_utama_id', $kTujuanId)
+                            ->where('anggota_nip', $a->anggota_nip)->exists();
+                        if ($ada) { $hasil['dilewati']++; continue; }
+                        $this->salinBaris('master_assign_anggota', $a, [
+                            'tim_kerja_id' => $timTujuanId, 'project_id' => $pTujuanId,
+                            'kegiatan_utama_id' => $kTujuanId, 'created_by' => Auth::user()->id]);
+                        $hasil['anggota_baru']++;
+                    }
+                }
+            }
+        });
+
+        $pesan = "Salin ke {$tahunTujuan} selesai: {$hasil['tim_baru']} tim, {$hasil['project_baru']} proyek, "
+            . "{$hasil['kegiatan_baru']} kegiatan utama, {$hasil['anggota_baru']} alokasi anggota baru; "
+            . "{$hasil['dilewati']} dilewati karena sudah ada. Hasil salinan bisa diubah lagi lewat menu Manajemen Tim Kerja.";
+        return redirect()->route('timkerja.index', ['tahun' => $tahunTujuan])->with('success', $pesan);
+    }
+
+    private function pastikanBolehSalin(Timkerja $timkerja): void
+    {
+        abort_unless(Auth::user()->id == 1 || Auth::user()->nip == $timkerja->nip_ketua_tim, 403);
+    }
+
+    private function salinTerbuka(int $tahunTujuan): bool
+    {
+        return $tahunTujuan <= (int) date('Y') || AppSetting::pendaftaranTahunBerikutnyaTerbuka();
+    }
+
+    /** Salin satu baris: semua kolom kecuali id/timestamps, timpa $override. */
+    private function salinBaris(string $tabel, $sumber, array $override): int
+    {
+        $data = (array) $sumber;
+        unset($data['id'], $data['created_at'], $data['updated_at']);
+        $kolom = \Illuminate\Support\Facades\Schema::getColumnListing($tabel);
+        $data = array_intersect_key($data, array_flip($kolom));
+        foreach ($override as $k => $v) { if (in_array($k, $kolom, true)) $data[$k] = $v; }
+        if (in_array('created_at', $kolom, true)) $data['created_at'] = now();
+        if (in_array('updated_at', $kolom, true)) $data['updated_at'] = now();
+        return DB::table($tabel)->insertGetId($data);
+    }
 }

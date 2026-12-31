@@ -55,6 +55,8 @@ Route::get('temp/getProject/{tim_kerja_id}', [TempController::class, 'getProject
 Route::resource('temp', TempController::class);
 //end of soon to be deleted
 
+Route::get('timkerja/{timkerja}/salin', [TimkerjaController::class, 'salinPreview'])->name('timkerja.salin.preview');
+Route::post('timkerja/{timkerja}/salin', [TimkerjaController::class, 'salinStore'])->name('timkerja.salin.store');
 Route::resource('timkerja', TimkerjaController::class);
 
 
