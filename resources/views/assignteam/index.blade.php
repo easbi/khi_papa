@@ -11,37 +11,46 @@
 <style>
     .pohon-kartu { border: 1px solid #e1e5eb; border-radius: 12px; background: #fff; margin-bottom: 12px; }
     .pohon-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 14px 16px; cursor: pointer; }
-    .pohon-judul { font-weight: 700; font-size: 15px; }
-    .pohon-sub { color: #868e96; font-size: 12px; margin-top: 2px; }
+    .pohon-judul { font-weight: 700; font-size: 17px; }
+    .pohon-sub { color: #868e96; font-size: 13px; margin-top: 2px; }
     .pohon-isi { padding: 0 16px 10px; }
     .pohon-proyek { border-top: 1px solid #eef0f3; }
     .pohon-proyek-kepala { display: flex; align-items: center; gap: 8px; padding: 10px 2px; cursor: pointer; }
-    .pohon-proyek-nama { font-weight: 600; font-size: 14px; }
-    .pohon-hitung { color: #868e96; font-size: 12px; white-space: nowrap; }
-    .pohon-panah { color: #868e96; font-size: 12px; width: 14px; text-align: center; flex: none; }
+    .pohon-proyek-nama { font-weight: 600; font-size: 16px; }
+    .pohon-hitung { color: #868e96; font-size: 13px; white-space: nowrap; }
+    .pohon-panah { color: #868e96; font-size: 13px; width: 14px; text-align: center; flex: none; }
     .pohon-cabang { margin-left: 7px; border-left: 2px solid #dfe4ea; padding-left: 16px; }
     .pohon-kegiatan { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 2px; cursor: pointer; border-radius: 8px; }
     .pohon-kegiatan:hover { background: #f7f9fb; }
     .pohon-kegiatan::before { content: ''; position: absolute; left: -16px; top: 50%; width: 12px; border-top: 2px solid #dfe4ea; }
-    .pohon-kegiatan-nama { font-size: 14px; flex: 1; min-width: 0; }
-    .pohon-ringkas { color: #5a6169; font-size: 12px; white-space: nowrap; }
-    .pohon-label-kosong { background: #fff3e0; color: #b35c00; border: 1px solid #ffcc80; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-    .pohon-titik { background: none; border: none; color: #868e96; cursor: pointer; font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 8px; flex: none; }
+    .pohon-kegiatan-nama { font-size: 16px; flex: 1; min-width: 0; }
+    .pohon-ringkas { color: #5a6169; font-size: 13px; white-space: nowrap; }
+    .pohon-label-kosong { background: #fff3e0; color: #b35c00; border: 1px solid #ffcc80; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .pohon-titik { background: none; border: none; color: #868e96; cursor: pointer; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 8px; flex: none; }
     .pohon-titik:hover { background: #eef0f3; color: #3d5170; }
-    .pohon-tahun { font-size: 11px; border: 1px solid #e1e5eb; border-radius: 999px; padding: 2px 8px; color: #868e96; white-space: nowrap; }
+    .pohon-tahun { font-size: 12px; border: 1px solid #e1e5eb; border-radius: 999px; padding: 2px 8px; color: #868e96; white-space: nowrap; }
     .pohon-saring-aktif { background: #fff3e0 !important; border-color: #ffcc80 !important; color: #b35c00 !important; font-weight: 600; }
+    .ringkas-baris { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .ringkas-kartu { flex: 1 1 120px; border: 1px solid #e1e5eb; border-radius: 12px; background: #fff; padding: 10px 14px; text-align: left; }
+    button.ringkas-kartu { cursor: pointer; font: inherit; }
+    button.ringkas-kartu:hover { border-color: #c3cad4; }
+    .ringkas-angka { font-size: 22px; font-weight: 700; line-height: 1.1; }
+    .ringkas-label { color: #868e96; font-size: 13px; margin-top: 2px; }
+    .ringkas-perhatian { background: #fff8ef; border-color: #ffcc80; }
+    .ringkas-perhatian .ringkas-angka { color: #b35c00; }
+    .pohon-kendali { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     /* Panel kelola */
     .panel-latar { display: none; position: fixed; inset: 0; background: rgba(30, 41, 59, .45); z-index: 1040; }
     .panel-kelola { display: none; position: fixed; z-index: 1050; background: #fff; overflow-y: auto;
         top: 0; right: 0; height: 100%; width: min(420px, 100vw); box-shadow: -4px 0 24px rgba(0,0,0,.18); padding: 18px; }
-    .panel-kelola h5 { font-size: 16px; font-weight: 700; margin: 0 32px 2px 0; }
-    .panel-sub { color: #868e96; font-size: 12px; margin-bottom: 14px; }
-    .panel-tutup { position: absolute; top: 12px; right: 12px; background: none; border: none; font-size: 20px; color: #868e96; cursor: pointer; }
+    .panel-kelola h5 { font-size: 18px; font-weight: 700; margin: 0 32px 2px 0; }
+    .panel-sub { color: #868e96; font-size: 13px; margin-bottom: 14px; }
+    .panel-tutup { position: absolute; top: 12px; right: 12px; background: none; border: none; font-size: 22px; color: #868e96; cursor: pointer; }
     .panel-bagian { border-top: 1px solid #eef0f3; padding: 14px 0; }
-    .panel-bagian h6 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #868e96; margin-bottom: 10px; }
-    .panel-chip { display: inline-flex; align-items: center; gap: 4px; background: #f5f6f8; border: 1px solid #e1e5eb; border-radius: 999px; padding: 3px 6px 3px 10px; font-size: 12px; margin: 0 4px 6px 0; }
+    .panel-bagian h6 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #868e96; margin-bottom: 10px; }
+    .panel-chip { display: inline-flex; align-items: center; gap: 4px; background: #f5f6f8; border: 1px solid #e1e5eb; border-radius: 999px; padding: 3px 6px 3px 10px; font-size: 13px; margin: 0 4px 6px 0; }
     .panel-chip form { display: inline; margin: 0; }
-    .panel-chip button { background: none; border: none; color: #868e96; cursor: pointer; padding: 0 4px; font-size: 12px; }
+    .panel-chip button { background: none; border: none; color: #868e96; cursor: pointer; padding: 0 4px; font-size: 13px; }
     .panel-bahaya { color: #c4183c; }
     @media (max-width: 767px) {
         .panel-kelola { top: auto; bottom: 0; left: 0; right: 0; width: 100vw; height: auto; max-height: 88vh;
@@ -53,14 +62,42 @@
 @php
     $jumlahPegawai = $candidate->count();
     $totalKosong = 0;
+    $totalProyek = 0;
+    $totalKegiatan = 0;
+    $nipTeralokasi = [];
     foreach ($tims as $timHitung) {
+        $totalProyek += $timHitung->projects->count();
         foreach ($timHitung->projects as $proyekHitung) {
+            $totalKegiatan += $proyekHitung->kegiatan->count();
             foreach ($proyekHitung->kegiatan as $kegiatanHitung) {
                 if ($kegiatanHitung->anggota->isEmpty()) $totalKosong++;
+                foreach ($kegiatanHitung->anggota as $anggotaHitung) {
+                    $nipTeralokasi[$anggotaHitung->anggota_nip] = true;
+                }
             }
         }
     }
+    $pegawaiBelumTeralokasi = $candidate->filter(fn($p) => !isset($nipTeralokasi[$p->nip]))->values();
 @endphp
+
+<div class="ringkas-baris" aria-label="Ringkasan alokasi tahun {{ $tahun }}">
+    <div class="ringkas-kartu"><div class="ringkas-angka">{{ $tims->count() }}</div><div class="ringkas-label">Tim kerja</div></div>
+    <div class="ringkas-kartu"><div class="ringkas-angka">{{ $totalProyek }}</div><div class="ringkas-label">Proyek</div></div>
+    <div class="ringkas-kartu"><div class="ringkas-angka">{{ $totalKegiatan }}</div><div class="ringkas-label">Kegiatan utama</div></div>
+    <button type="button" id="ringkas-kosong" class="ringkas-kartu {{ $totalKosong > 0 ? 'ringkas-perhatian' : '' }}"
+            title="Saring kegiatan yang belum ada anggota">
+        <div class="ringkas-angka">{{ $totalKosong }}</div><div class="ringkas-label">Kegiatan belum ada anggota</div>
+    </button>
+    <button type="button" id="ringkas-belum" class="ringkas-kartu {{ $pegawaiBelumTeralokasi->isNotEmpty() ? 'ringkas-perhatian' : '' }}"
+            data-buka-panel="panel-belum-teralokasi" title="Lihat nama pegawai yang belum teralokasi">
+        <div class="ringkas-angka">{{ $pegawaiBelumTeralokasi->count() }}</div><div class="ringkas-label">Pegawai belum teralokasi</div>
+    </button>
+</div>
+<div class="pohon-kendali">
+    <button type="button" id="pohon-buka-semua" class="btn btn-outline-secondary btn-sm">Buka semua</button>
+    <button type="button" id="pohon-tutup-semua" class="btn btn-outline-secondary btn-sm">Tutup semua</button>
+    <button type="button" id="pohon-tim-saya" class="btn btn-outline-secondary btn-sm" aria-pressed="false">Tim saya</button>
+</div>
 
 <div class="row mb-3 align-items-center">
     <div class="col-12 col-md-7 mb-2 mb-md-0">
@@ -109,9 +146,15 @@
 @php
     $bukaAwal = Auth::user()->nip == $tim->nip_ketua_tim || (Auth::user()->id == 1 && $loop->first);
     $kosongTim = 0;
-    foreach ($tim->projects as $p) { foreach ($p->kegiatan as $k) { if ($k->anggota->isEmpty()) $kosongTim++; } }
+    $timSaya = Auth::user()->nip == $tim->nip_ketua_tim;
+    foreach ($tim->projects as $p) {
+        foreach ($p->kegiatan as $k) {
+            if ($k->anggota->isEmpty()) $kosongTim++;
+            if (!$timSaya && $k->anggota->contains(fn($a) => $a->anggota_nip == Auth::user()->nip)) $timSaya = true;
+        }
+    }
 @endphp
-<div class="pohon-kartu" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
+<div class="pohon-kartu" data-tim-saya="{{ $timSaya ? '1' : '0' }}" data-cari="{{ strtolower($tim->nama_tim_kerja . ' ' . $tim->nama_ketua_tim) }}">
     <div class="pohon-kepala" data-toggle-kartu>
         <div style="flex:1;min-width:0">
             <div class="pohon-judul">{{ $tim->nama_tim_kerja }}</div>
@@ -203,6 +246,17 @@
 </aside>
 
 <div id="panel-sumber" style="display:none">
+    <section id="panel-belum-teralokasi">
+        <h5>Pegawai belum teralokasi</h5>
+        <div class="panel-sub">Belum masuk kegiatan utama mana pun pada tahun {{ $tahun }} · {{ $pegawaiBelumTeralokasi->count() }} orang</div>
+        <div class="panel-bagian">
+            @forelse ($pegawaiBelumTeralokasi as $pegawai)
+            <span class="panel-chip" style="padding-right:10px">{{ $pegawai->fullname }}</span>
+            @empty
+            <span>Semua pegawai sudah teralokasi.</span>
+            @endforelse
+        </div>
+    </section>
 @foreach ($tims as $tim)
     @if ($tim->bolehUbah)
     <section id="panel-tim-{{ $tim->id }}">
@@ -383,9 +437,26 @@
         });
     });
 
+    function aturSemua(buka) {
+        document.querySelectorAll('.pohon-kartu').forEach(function (kartu) {
+            kartu.querySelector('.pohon-isi').style.display = buka ? '' : 'none';
+            var panah = kartu.querySelector('[data-panah]');
+            if (panah) panah.textContent = buka ? '▾' : '▸';
+            kartu.querySelectorAll('.pohon-proyek').forEach(function (proyek) {
+                proyek.querySelector('.pohon-cabang').style.display = buka ? '' : 'none';
+                var panahP = proyek.querySelector('[data-panah-proyek]');
+                if (panahP) panahP.textContent = buka ? '▾' : '▸';
+            });
+        });
+    }
+    document.getElementById('pohon-buka-semua').addEventListener('click', function () { aturSemua(true); });
+    document.getElementById('pohon-tutup-semua').addEventListener('click', function () { aturSemua(false); });
+
     var kotakCari = document.getElementById('pohon-cari');
     var tombolKosong = document.getElementById('pohon-saring-kosong');
+    var tombolTimSaya = document.getElementById('pohon-tim-saya');
     var saringKosong = false;
+    var saringTimSaya = false;
 
     function segarkan() {
         var q = kotakCari ? kotakCari.value.trim().toLowerCase() : '';
@@ -415,8 +486,10 @@
                     }
                 }
             });
-            kartu.style.display = adaDiDalam ? '' : 'none';
-            if (adaDiDalam) {
+            var cocokTimSaya = !saringTimSaya || kartu.getAttribute('data-tim-saya') === '1';
+            var tampilKartu = cocokTimSaya && (adaDiDalam || (!saringKosong && (q === '' || cocokKartu)));
+            kartu.style.display = tampilKartu ? '' : 'none';
+            if (tampilKartu) {
                 adaYangTampil = true;
                 if (aktif) {
                     kartu.querySelector('.pohon-isi').style.display = '';
@@ -428,9 +501,19 @@
         document.getElementById('pohon-kosong').style.display = adaYangTampil ? 'none' : '';
     }
     if (kotakCari) kotakCari.addEventListener('input', segarkan);
-    if (tombolKosong) tombolKosong.addEventListener('click', function () {
+    function alihSaringKosong() {
         saringKosong = !saringKosong;
-        tombolKosong.classList.toggle('pohon-saring-aktif', saringKosong);
+        if (tombolKosong) tombolKosong.classList.toggle('pohon-saring-aktif', saringKosong);
+        var ringkas = document.getElementById('ringkas-kosong');
+        if (ringkas) ringkas.classList.toggle('pohon-saring-aktif', saringKosong);
+        segarkan();
+    }
+    if (tombolKosong) tombolKosong.addEventListener('click', alihSaringKosong);
+    document.getElementById('ringkas-kosong').addEventListener('click', alihSaringKosong);
+    tombolTimSaya.addEventListener('click', function () {
+        saringTimSaya = !saringTimSaya;
+        tombolTimSaya.classList.toggle('pohon-saring-aktif', saringTimSaya);
+        tombolTimSaya.setAttribute('aria-pressed', saringTimSaya ? 'true' : 'false');
         segarkan();
     });
 })();
