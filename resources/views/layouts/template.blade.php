@@ -20,7 +20,7 @@
     <script async defer src="https://buttons.github.io/buttons.js"></script>
     <!-- Datatable CSS -->
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.10.25/css/jquery.dataTables.min.css">
-    <script src="https://cdn.datatables.net/1.10.25/js/jquery.dataTables.min.js"></script>
+    {{-- JS DataTables dimuat sekali di bawah, sesudah jQuery --}}
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 
@@ -85,7 +85,6 @@
                         fetch("{{ route('notifications.active') }}")
                             .then(response => response.json())
                             .then(data => {
-                                console.log('Data Notifikasi:', data);
 
                                 // Baca notifikasi yang sudah dilihat hari ini dan yang sudah ditutup dalam sesi login
                                 const dailyViewedNotifications = JSON.parse(getCookie('viewedNotifications')) || {};
@@ -162,8 +161,6 @@
 
                                         delay += 2000; // Tambahkan delay 2 detik (2000 ms) untuk setiap notifikasi
                                     });
-                                } else {
-                                    console.log('Tidak ada notifikasi aktif.');
                                 }
                             })
                             .catch(error => {
@@ -623,7 +620,8 @@
                         <span aria-hidden="true" style="font-size: 2rem;">&times;</span>
                     </button>
 
-                    <iframe src="{{ url('/recap/story') }}"
+                    {{-- Dimuat saat modal dibuka saja, supaya halaman lain tidak ikut memuat recap --}}
+                    <iframe id="recapStoryFrame" data-src="{{ url('/recap/story') }}"
                         style="width: 100%; height: 100%; border: none; background: black;" allowfullscreen></iframe>
                 </div>
             </div>
@@ -635,6 +633,10 @@
 
     <script>
         function openRecapModal() {
+            const frame = document.getElementById('recapStoryFrame');
+            if (frame && !frame.getAttribute('src')) {
+                frame.setAttribute('src', frame.dataset.src);
+            }
             $('#recapModal').modal('show');
         }
 
@@ -697,12 +699,13 @@
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js"
         integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous">
     </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.1/Chart.min.js"></script>
+    {{-- Chart.js + app-blog-overview demo template tidak dimuat di layout: canvas blog-overview-*
+         hanya ada di public/template/index.html, bukan halaman aplikasi. Dashboard
+         (dailyactivity/index) memuat Chart.js-nya sendiri. --}}
     <script src="https://unpkg.com/shards-ui@latest/dist/js/shards.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sharrre/2.0.1/jquery.sharrre.min.js"></script>
     <script src="{{ asset('template/scripts/extras.1.1.0.min.js') }}"></script>
     <script src="{{ asset('template/scripts/shards-dashboards.1.1.0.min.js') }}"></script>
-    <script src="{{ asset('template/scripts/app/app-blog-overview.1.1.0.js') }}"></script>
 
 
     @stack('scripts')
