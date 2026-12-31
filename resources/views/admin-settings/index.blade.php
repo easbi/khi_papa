@@ -1,8 +1,17 @@
 @extends('layouts.template')
 
 @section('content')
+<style>
+    .admin-grid { display:grid; grid-template-columns:1fr; gap:1.5rem; align-items:stretch; }
+    .admin-grid > .card { margin-bottom:0 !important; height:100%; }
+    .admin-grid .dataTables_wrapper { width:100%; }
+    @media (min-width: 992px) {
+        .admin-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+        .admin-span-2 { grid-column:1 / -1; }
+    }
+</style>
 <div class="page-header row no-gutters py-4">
-    <div class="col-12 col-sm-6 text-center text-sm-left mb-0">
+    <div class="col-12 text-center text-sm-left mb-0">
         <span class="text-uppercase page-subtitle">Khusus Admin</span>
         <h3 class="page-title">Pengaturan Admin</h3>
     </div>
@@ -15,9 +24,8 @@
     <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
 @endif
 
-<div class="row">
-    <div class="col-lg-8 col-md-12">
-        <div class="card card-small mb-4">
+<div class="admin-grid">
+        <div class="card card-small">
             <div class="card-header border-bottom">
                 <h6 class="m-0">Pendaftaran Tim Kerja Tahun Berikutnya</h6>
             </div>
@@ -84,12 +92,8 @@
                 </form>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-lg-8 col-md-12">
-        <div class="card card-small mb-4">
+        <div class="card card-small">
             <div class="card-header border-bottom">
                 <h6 class="m-0">Manajemen Hari Libur</h6>
             </div>
@@ -165,8 +169,14 @@
                     </div>
                     <button type="submit" class="btn btn-success" {{ $tabelLiburSiap ? '' : 'disabled' }}>Tambah Hari Libur</button>
                 </form>
+            </div>
+        </div>
 
-                <hr>
+        <div class="card card-small admin-span-2">
+            <div class="card-header border-bottom">
+                <h6 class="m-0">Daftar Hari Libur</h6>
+            </div>
+            <div class="card-body">
                 @if ($hariLibur->isEmpty())
                     <p class="text-muted mb-0">Belum ada hari libur terdaftar. Sabtu-Minggu tetap dianggap libur.</p>
                 @else
@@ -203,12 +213,8 @@
                 @endif
             </div>
         </div>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-lg-10 col-md-12">
-        <div class="card card-small mb-4">
+        <div class="card card-small admin-span-2">
             <div class="card-header border-bottom">
                 <h6 class="m-0">Kata Motivasi Pengingat WA</h6>
             </div>
@@ -385,7 +391,6 @@
                 @endif
             </div>
         </div>
-    </div>
 </div>
 @endsection
 
