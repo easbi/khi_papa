@@ -79,6 +79,8 @@ class KegiatanutamaController extends Controller
             'project_id' => 'required',
             'nama_kegiatan_utama' => 'required',
         ]);
+        $this->pastikanKetuaAtauAdmin($request->tim_kerja_id);
+        abort_unless(DB::table('master_project')->where('id', $request->project_id)->where('tim_kerja_id', $request->tim_kerja_id)->exists(), 422);
 
         $result = Kegiatanutama::create([
             'tim_kerja_id' => $request->tim_kerja_id,
@@ -110,6 +112,7 @@ class KegiatanutamaController extends Controller
      */
     public function edit(Kegiatanutama $kegiatanutama)
     {
+        $this->pastikanKetuaAtauAdmin($kegiatanutama->tim_kerja_id);
         if (Auth::user()->id == 1) {
             $timkerja=  DB::table('master_tim_kerja')->select('id', 'nama_tim_kerja')->get();
             $projects = DB::table('master_project')->select('id', 'nama_project', 'tim_kerja_id')->get();
@@ -138,6 +141,8 @@ class KegiatanutamaController extends Controller
         $request->validate([
             'nama_kegiatan_utama' => 'required',
         ]);
+        $this->pastikanKetuaAtauAdmin($kegiatanutama->tim_kerja_id);
+        if ($request->filled('tim_kerja_id')) { $this->pastikanKetuaAtauAdmin($request->tim_kerja_id); }
 
         $kegiatanutama->update([
             'nama_kegiatan_utama' => $request->nama_kegiatan_utama,
@@ -156,13 +161,24 @@ class KegiatanutamaController extends Controller
      */
     public function destroy(Kegiatanutama $kegiatanutama)
     {
+        $this->pastikanKetuaAtauAdmin($kegiatanutama->tim_kerja_id);
         $tahun = $this->tahunTim($kegiatanutama->tim_kerja_id);
-        $kegiatanutama->delete();
+        DB::transaction(function () use ($kegiatanutama) {
+            DB::table('master_assign_anggota')->where('kegiatan_utama_id', $kegiatanutama->id)->delete();
+            $kegiatanutama->delete();
+        });
         return redirect()->route('kegiatanutama.index', ['tahun' => $tahun])->with('success', 'Kegiatan nutama berhasil dihapus!');
     }
     /** Tahun kerja tim induk, untuk redirect index tetap di tahun data. */
     private function tahunTim($timKerjaId)
     {
         return DB::table('master_tim_kerja')->where('id', $timKerjaId)->value('tahun_kerja') ?? date('Y');
+    }
+
+    /** Mutasi tim existing: hanya ketua tim itu atau admin id 1. */
+    private function pastikanKetuaAtauAdmin($timKerjaId): void
+    {
+        $nipKetua = DB::table('master_tim_kerja')->where('id', $timKerjaId)->value('nip_ketua_tim');
+        abort_unless(Auth::user()->id == 1 || ($nipKetua !== null && Auth::user()->nip == $nipKetua), 403);
     }
 }

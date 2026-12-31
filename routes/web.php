@@ -62,6 +62,14 @@ Route::resource('timkerja', TimkerjaController::class);
 
 Route::get('assigntim/export-alokasi-tim', [AssigntimController::class, 'exportToExcel'])->name('assigntim.export.excel');
 Route::get('assigntim/getKegiatanutama/{project_id}', [AssigntimController::class, 'getKegiatanutama'])->name('kegiatanutama.getKegiatanutama');
+Route::post('assigntim/kelompok/kegiatan/{kegiatan}/anggota', [AssigntimController::class, 'tambahAnggota'])->name('assigntim.kelompok.anggota.store');
+Route::post('assigntim/kelompok/proyek/{project}/kegiatan', [AssigntimController::class, 'tambahKegiatan'])->name('assigntim.kelompok.kegiatan.store');
+Route::post('assigntim/kelompok/tim/{tim}/proyek', [AssigntimController::class, 'tambahProyek'])->name('assigntim.kelompok.proyek.store');
+Route::patch('assigntim/kelompok/tim/{tim}', [AssigntimController::class, 'ubahNamaTim'])->name('assigntim.kelompok.tim.update');
+Route::patch('assigntim/kelompok/proyek/{project}', [AssigntimController::class, 'ubahNamaProyek'])->name('assigntim.kelompok.proyek.update');
+Route::patch('assigntim/kelompok/kegiatan/{kegiatan}', [AssigntimController::class, 'ubahNamaKegiatan'])->name('assigntim.kelompok.kegiatan.update');
+Route::delete('assigntim/kelompok/proyek/{project}', [AssigntimController::class, 'hapusProyek'])->name('assigntim.kelompok.proyek.destroy');
+Route::delete('assigntim/kelompok/kegiatan/{kegiatan}', [AssigntimController::class, 'hapusKegiatan'])->name('assigntim.kelompok.kegiatan.destroy');
 Route::resource('assigntim', AssigntimController::class);
 
 Route::resource('project', ProjectController::class);

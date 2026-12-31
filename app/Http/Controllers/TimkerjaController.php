@@ -97,6 +97,7 @@ class TimkerjaController extends Controller
      */
     public function edit(Timkerja $timkerja)
     {
+        $this->pastikanKetuaAtauAdmin($timkerja->id);
         $candidate=  DB::table('users')->select('nip', 'fullname')->where('id', '!=', 2)->get();
         return view('mastertim.edit', compact('timkerja', 'candidate'));
     }
@@ -110,6 +111,7 @@ class TimkerjaController extends Controller
      */
     public function update(Request $request, Timkerja $timkerja)
     {
+        $this->pastikanKetuaAtauAdmin($timkerja->id);
         $request->validate([
             'nama_tim_kerja' => 'required|string|max:255',
             'nip_ketua_tim' => 'required',
@@ -135,6 +137,7 @@ class TimkerjaController extends Controller
      */
     public function destroy(Timkerja $timkerja)
     {
+        $this->pastikanKetuaAtauAdmin($timkerja->id);
         $tahun = $timkerja->tahun_kerja;
         $timkerja->delete();
         return redirect()->route('timkerja.index', ['tahun' => $tahun])->with('success', 'Tim berhasil dihapus!');
@@ -257,5 +260,12 @@ class TimkerjaController extends Controller
         if (in_array('created_at', $kolom, true)) $data['created_at'] = now();
         if (in_array('updated_at', $kolom, true)) $data['updated_at'] = now();
         return DB::table($tabel)->insertGetId($data);
+    }
+
+    /** Mutasi tim existing: hanya ketua tim itu atau admin id 1. */
+    private function pastikanKetuaAtauAdmin($timKerjaId): void
+    {
+        $nipKetua = DB::table('master_tim_kerja')->where('id', $timKerjaId)->value('nip_ketua_tim');
+        abort_unless(Auth::user()->id == 1 || ($nipKetua !== null && Auth::user()->nip == $nipKetua), 403);
     }
 }
