@@ -216,8 +216,8 @@
 
     var canvas = document.getElementById('trenKerajinan');
     if (canvas && typeof Chart !== 'undefined') {
-      var label = @json($trenKerajinan['label'] ?? []);
-      var nilai = @json($trenKerajinan['nilai'] ?? []);
+      var label = {!! json_encode($trenKerajinan['label'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
+      var nilai = {!! json_encode($trenKerajinan['nilai'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
       new Chart(canvas.getContext('2d'), {
         type: 'line',
         data: {
@@ -287,7 +287,7 @@
             labels: ['90-100%', '80-89%', '60-79%', '<60%'],
             datasets: [{
               label: 'Pegawai',
-              data: @json($grafikMonitoring['sebaran'] ?? [0, 0, 0, 0]),
+              data: {!! json_encode($grafikMonitoring['sebaran'] ?? [0, 0, 0, 0], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
               backgroundColor: ['#28a745', '#0069d9', '#d97706', '#dc3545']
             }]
           },
@@ -322,7 +322,7 @@
             labels: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'],
             datasets: [{
               label: 'Pegawai tidak mengisi',
-              data: @json($grafikMonitoring['polaHari'] ?? []),
+              data: {!! json_encode($grafikMonitoring['polaHari'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
               backgroundColor: 'rgba(220, 53, 69, 0.75)'
             }]
           },
@@ -338,9 +338,9 @@
 
       var canvasTim = document.getElementById('grafikTim');
       if (canvasTim) {
-        var timLabel = @json($grafikMonitoring['tim']['label'] ?? []);
-        var timNilai = @json($grafikMonitoring['tim']['nilai'] ?? []);
-        var timAnggota = @json($grafikMonitoring['tim']['anggota'] ?? []);
+        var timLabel = {!! json_encode($grafikMonitoring['tim']['label'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
+        var timNilai = {!! json_encode($grafikMonitoring['tim']['nilai'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
+        var timAnggota = {!! json_encode($grafikMonitoring['tim']['anggota'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
         new Chart(canvasTim.getContext('2d'), {
           type: 'bar',
           data: {
@@ -398,10 +398,10 @@
         new Chart(canvasBukti.getContext('2d'), {
           type: 'line',
           data: {
-            labels: @json($grafikMonitoring['bukti']['label'] ?? []),
+            labels: {!! json_encode($grafikMonitoring['bukti']['label'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
             datasets: [{
               label: 'Kegiatan berbukti (%)',
-              data: @json($grafikMonitoring['bukti']['nilai'] ?? []),
+              data: {!! json_encode($grafikMonitoring['bukti']['nilai'] ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
               borderColor: '#0f766e',
               backgroundColor: 'rgba(15, 118, 110, 0.12)',
               pointBackgroundColor: '#0f766e',
